@@ -44,6 +44,25 @@
   .tabs.one { display:none; }
   .tab .rd { display:none; width:8px; height:8px; border-radius:50%; background:#e74c3c; margin-left:4px; vertical-align:middle; }
   #app-screen { padding-bottom:78px; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .seg button { flex:1; padding:11px 8px; border-radius:12px; border:2px solid var(--border); background:white; font-weight:700; font-size:14px; color:var(--sub); cursor:pointer; font-family:inherit; }
+  .seg button.on { background:var(--pink); border-color:var(--pink); color:white; }
+  .seg.sm button { flex:0 0 auto; padding:6px 12px; border-radius:99px; font-size:13px; border-width:1.5px; }
+  .seg.words button { background:var(--pink-ll); color:var(--text); }
+  .sheet-mask { display:none; position:fixed; inset:0; background:rgba(40,10,25,0.45); z-index:190; }
+  .sheet-mask.open { display:block; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:90vh; display:flex; flex-direction:column; background:white; border-radius:20px 20px 0 0; z-index:200; transform:translateY(105%); transition:transform .22s ease; box-shadow:0 -6px 30px rgba(0,0,0,0.18); }
+  .sheet.open { transform:translateY(0); }
+  .sheet-h { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 8px; font-size:16px; }
+  .sheet-x { border:none; background:var(--pink-l); color:var(--pink); width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer; }
+  .sheet-b { padding:4px 16px 8px; overflow-y:auto; }
+  .sheet-f { padding:8px 16px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); }
+  .big-in { font-size:26px !important; font-weight:800; text-align:center; }
+  .fab { position:fixed; right:16px; bottom:90px; z-index:110; border:none; background:linear-gradient(135deg,var(--pink),var(--pink-d)); color:white; font-size:15px; font-weight:800; padding:13px 20px; border-radius:30px; box-shadow:0 6px 18px rgba(200,24,95,0.4); cursor:pointer; font-family:inherit; }
+  .iv-card { padding:12px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+  .qty-row { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 4px; }
+  .qty-row button { width:44px; height:44px; border-radius:50%; border:2px solid var(--border); background:white; font-size:24px; color:var(--pink); cursor:pointer; font-family:inherit; }
+  .qty-row input { width:110px; text-align:center; font-size:28px; font-weight:800; }
   .gnav { position:fixed; left:0; right:0; bottom:0; z-index:120; display:flex; background:white; border-top:1.5px solid var(--border); padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -2px 12px rgba(200,24,95,0.10); }
   .gnav-btn { flex:1; position:relative; border:none; background:none; padding:8px 2px 7px; cursor:pointer; color:var(--sub); font-family:inherit; }
   .gnav-btn .gi { display:block; font-size:21px; line-height:1.1; }
@@ -416,30 +435,12 @@
   <div class="page" id="page-inv">
     <div id="iv-alert"></div>
     <div class="card">
-      <div class="card-title">📦 目前庫存</div>
-      <div id="iv-items"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">登錄進貨／領用</div>
-      <div class="fg"><label>類型</label>
-        <select id="iv-type" onchange="ivToggle()">
-          <option value="領用">➖ 領用（拿去用）</option>
-          <option value="進貨">➕ 進貨（補貨進來）</option>
-        </select>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div class="card-title" style="margin:0">📦 目前庫存</div>
+        <button class="chip on" onclick="openIvItemSheet()">＋ 新增品項</button>
       </div>
-      <div class="fg"><label>品項</label><select id="iv-item"></select></div>
-      <div class="fg"><label>數量</label><input type="number" id="iv-qty" min="0" step="any" inputmode="decimal" placeholder="例：10"></div>
-      <div class="fg"><label>日期</label><input type="date" id="iv-date"></div>
-      <div class="fg"><label>備註</label><input type="text" id="iv-note" placeholder="選填"></div>
-      <button class="btn btn-primary" id="iv-save-btn" onclick="ivSaveMove()">💾 儲存</button>
-    </div>
-    <div class="card">
-      <div class="card-title">新增耗材品項</div>
-      <div class="fg"><label>品名</label><input type="text" id="iv-new-name" placeholder="例：膠帶"></div>
-      <div class="fg"><label>單位</label><input type="text" id="iv-new-unit" placeholder="例：捲、箱、包"></div>
-      <div class="fg"><label>安全庫存（低於這個數量就提醒補貨）</label><input type="number" id="iv-new-safety" min="0" step="any" inputmode="decimal" placeholder="例：10"></div>
-      <button class="btn btn-outline" onclick="ivAddItem()">➕ 新增品項</button>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">品項修改、刪除請老闆在後台處理。庫存全公司共用一份。</div>
+      <div style="font-size:11px;color:var(--sub);margin:6px 0">點一下品項，就可以登錄領用或進貨</div>
+      <div id="iv-items"></div>
     </div>
     <div class="card">
       <div class="card-title">進出紀錄</div>
@@ -448,50 +449,23 @@
         <button class="chip" id="iv-m1" onclick="ivSetMonth(1)">上個月</button>
       </div>
       <div id="iv-list"></div>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">所有幹部共用同一份庫存，看得到全部紀錄，但只能刪除自己登錄的。</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">所有幹部共用同一份庫存，看得到全部紀錄，但只能刪除自己登錄的。庫存和支出是分開的，進貨的錢請另外在「支出」登錄。</div>
     </div>
   </div>
 
   <!-- 支出登錄（幹部） -->
   <div class="page" id="page-expense">
-    <div class="card">
-      <div class="card-title">登錄支出／零用金收入</div>
-      <div class="fg"><label>類型</label>
-        <select id="sx-kind" onchange="sxToggleKind()">
-          <option value="支出">➖ 支出（花掉的錢）</option>
-          <option value="收入">➕ 收入（零用金撥入）</option>
-        </select>
-      </div>
-      <div class="fg" id="sx-company-fg"><label>公司</label>
-        <select id="sx-company">
-          <option value="德迅通運股份有限公司">德迅通運</option>
-          <option value="宜岱通運有限公司">宜岱通運</option>
-        </select>
-      </div>
-      <div class="fg"><label>日期</label><input type="date" id="sx-date"></div>
-      <div class="fg" id="sx-cat-fg"><label>分類</label>
-        <select id="sx-cat" onchange="sxRefreshWords()">
-          <option value="車輛費用">🚗 車輛費用</option>
-          <option value="規費稅金">📋 規費稅金</option>
-          <option value="總務雜支">🏢 總務雜支</option>
-          <option value="其他">📦 其他</option>
-        </select>
-      </div>
-      <div class="fg"><label>說明</label><input type="text" id="sx-desc" list="sx-words" placeholder="例：油資" autocomplete="off"><datalist id="sx-words"></datalist></div>
-      <div class="fg"><label>金額</label><input type="number" id="sx-amount" min="0" inputmode="numeric" placeholder="例：1500"></div>
-      <div class="fg"><label>備註（可填車牌）</label><input type="text" id="sx-note" placeholder="選填"></div>
-      <button class="btn btn-primary" id="sx-save-btn" onclick="saveSeniorExpense()">💾 儲存</button>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">只能登錄本月與上個月；明細只顯示你自己登錄的，也只能刪除自己的。零用金是全公司共用一筆，收入會增加、你登錄的支出會減少。</div>
-    </div>
     <div class="card" id="sx-petty-card" style="display:none"></div>
     <div class="card">
-      <div class="card-title">我登錄的支出明細</div>
+      <div class="card-title">我登錄的明細</div>
       <div class="area-chips" style="margin-bottom:12px">
         <button class="chip on" id="sx-m0" onclick="sxSetMonth(0)">本月</button>
         <button class="chip" id="sx-m1" onclick="sxSetMonth(1)">上個月</button>
       </div>
       <div id="sx-list"></div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">只能登錄本月與上個月；明細只顯示你自己登錄的，也只能刪除自己的。零用金是全公司共用一筆，收入會增加、你登錄的支出會減少。</div>
     </div>
+    <button class="fab" onclick="openSxSheet()">＋ 記一筆</button>
   </div>
 
   <!-- PDF匯出 -->
@@ -573,6 +547,66 @@
       <button class="btn btn-outline" onclick="closeModal()">取消</button>
     </div>
   </div>
+</div>
+
+<div class="sheet-mask" id="sheet-mask" onclick="closeSheet()"></div>
+
+<div class="sheet" id="sheet-sx">
+  <div class="sheet-h"><b>記一筆</b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
+  <div class="sheet-b">
+    <input type="hidden" id="sx-kind" value="支出">
+    <div class="seg" data-for="sx-kind" data-cb="sxToggleKind"><button type="button" data-v="支出" class="on">➖ 支出</button><button type="button" data-v="收入">➕ 零用金收入</button></div>
+    <div class="fg" style="margin-top:14px"><label>金額</label><input type="number" id="sx-amount" class="big-in" min="0" inputmode="numeric" placeholder="0"></div>
+    <div class="fg" id="sx-cat-fg"><label>分類</label>
+      <input type="hidden" id="sx-cat" value="車輛費用">
+      <div class="seg sm" data-for="sx-cat" data-cb="sxRefreshWords"><button type="button" data-v="車輛費用" class="on">🚗 車輛費用</button><button type="button" data-v="規費稅金">📋 規費稅金</button><button type="button" data-v="總務雜支">🏢 總務雜支</button><button type="button" data-v="其他">📦 其他</button></div>
+    </div>
+    <div class="fg" id="sx-company-fg"><label>記到哪家公司</label>
+      <input type="hidden" id="sx-company" value="德迅通運股份有限公司">
+      <div class="seg sm" data-for="sx-company"><button type="button" data-v="德迅通運股份有限公司" class="on">德迅通運</button><button type="button" data-v="宜岱通運有限公司">宜岱通運</button></div>
+    </div>
+    <div class="fg"><label>說明</label><input type="text" id="sx-desc" list="sx-words" placeholder="例：油資" autocomplete="off"><datalist id="sx-words"></datalist>
+      <div class="seg sm words" id="sx-word-chips" style="margin-top:8px"></div></div>
+    <div class="fg"><label>日期</label>
+      <input type="hidden" id="sx-datemode" value="today">
+      <div class="seg sm" data-for="sx-datemode" data-cb="sxDateChip"><button type="button" data-v="today" class="on">今天</button><button type="button" data-v="yesterday">昨天</button><button type="button" data-v="pick">選日期</button></div>
+      <div id="sx-date-wrap" style="display:none;margin-top:8px"><input type="date" id="sx-date"></div>
+    </div>
+    <div class="fg"><label>備註（選填，可填車牌）</label><input type="text" id="sx-note" placeholder="選填"></div>
+  </div>
+  <div class="sheet-f"><button class="btn btn-primary" id="sx-save-btn" onclick="saveSeniorExpense()">💾 儲存</button></div>
+</div>
+
+<div class="sheet" id="sheet-iv">
+  <div class="sheet-h"><b id="iv-sheet-title">登錄進出</b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
+  <div class="sheet-b">
+    <input type="hidden" id="iv-item" value="">
+    <div id="iv-sheet-sub" style="font-size:13px;color:var(--sub);margin-bottom:12px"></div>
+    <input type="hidden" id="iv-type" value="領用">
+    <div class="seg" data-for="iv-type"><button type="button" data-v="領用" class="on">➖ 領用</button><button type="button" data-v="進貨">➕ 進貨</button></div>
+    <div class="fg" style="margin-top:14px"><label style="text-align:center;display:block">數量</label>
+      <div class="qty-row"><button type="button" onclick="ivStep(-1)" aria-label="減一">−</button><input type="number" id="iv-qty" min="0" step="any" inputmode="decimal" placeholder="0"><button type="button" onclick="ivStep(1)" aria-label="加一">＋</button></div>
+    </div>
+    <div class="fg"><label>日期</label>
+      <input type="hidden" id="iv-datemode" value="today">
+      <div class="seg sm" data-for="iv-datemode" data-cb="ivDateChip"><button type="button" data-v="today" class="on">今天</button><button type="button" data-v="yesterday">昨天</button><button type="button" data-v="pick">選日期</button></div>
+      <div id="iv-date-wrap" style="display:none;margin-top:8px"><input type="date" id="iv-date"></div>
+    </div>
+    <div class="fg"><label>備註（選填）</label><input type="text" id="iv-note" placeholder="選填"></div>
+  </div>
+  <div class="sheet-f"><button class="btn btn-primary" id="iv-save-btn" onclick="ivSaveMove()">💾 儲存</button></div>
+</div>
+
+<div class="sheet" id="sheet-ivitem">
+  <div class="sheet-h"><b id="iv-item-title">新增品項</b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
+  <div class="sheet-b">
+    <input type="hidden" id="iv-edit-id">
+    <div class="fg"><label>品名</label><input type="text" id="iv-new-name" placeholder="例：膠帶"></div>
+    <div class="fg"><label>型號（選填，購買時用來核對）</label><input type="text" id="iv-new-model" placeholder="例：48mm×50m"></div>
+    <div class="fg"><label>單位</label><input type="text" id="iv-new-unit" placeholder="例：捲、箱、包"></div>
+    <div class="fg"><label>安全庫存（低於這個數量就提醒補貨）</label><input type="number" id="iv-new-safety" min="0" step="any" inputmode="decimal" placeholder="例：10"></div>
+  </div>
+  <div class="sheet-f"><button class="btn btn-primary" id="iv-item-btn" onclick="ivSaveItem()">💾 儲存</button></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1243,6 +1277,8 @@ function sxRefreshWords(){
   const words=[];
   (SX_WORDS[cat]||[]).concat(sxServerWords[cat]||[]).forEach(w=>{ if(words.indexOf(w)===-1) words.push(w); });
   document.getElementById('sx-words').innerHTML=words.map(w=>'<option value="'+sxEsc(w)+'">').join('');
+  const wc=document.getElementById('sx-word-chips');
+  if(wc) wc.innerHTML=words.slice(0,10).map(w=>'<button type="button" data-w="'+sxEsc(w)+'" onclick="sxPickWord(this.dataset.w)">'+sxEsc(w)+'</button>').join('');
 }
 function sxToggleKind(){
   setTimeout(sxRefreshWords,0);
@@ -1404,30 +1440,73 @@ async function exportAllPDF(){
   btn.disabled=false; btn.textContent=old; seCount();
 }
 
+/* ===== 彈出表單共用 ===== */
+function openSheet(id){ document.getElementById('sheet-mask').classList.add('open'); document.getElementById(id).classList.add('open'); }
+function closeSheet(){ document.getElementById('sheet-mask').classList.remove('open'); document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('open')); }
+function setSeg(hiddenId,val){
+  const h=document.getElementById(hiddenId); if(h) h.value=val;
+  document.querySelectorAll('.seg[data-for="'+hiddenId+'"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===val));
+}
+document.addEventListener('click',function(e){
+  const b=e.target.closest&&e.target.closest('.seg[data-for] button[data-v]');
+  if(!b) return;
+  const seg=b.parentElement; setSeg(seg.dataset.for,b.dataset.v);
+  const cb=seg.dataset.cb; if(cb&&typeof window[cb]==='function') window[cb](b.dataset.v);
+});
+function localDateStr(off){ const d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function setDateMode(p,v){
+  setSeg(p+'-datemode',v);
+  const wrap=document.getElementById(p+'-date-wrap'), inp=document.getElementById(p+'-date');
+  if(v==='today') inp.value=localDateStr(0);
+  else if(v==='yesterday') inp.value=localDateStr(-1);
+  wrap.style.display=v==='pick'?'block':'none';
+}
+function sxDateChip(v){ setDateMode('sx',v); }
+function ivDateChip(v){ setDateMode('iv',v); }
+
 /* ===== 幹部：庫存 ===== */
 let ivOffset=0, ivItems=[];
-function ivToggle(){}
+function ivLabel(x){ return x.name+(x.model?'（'+x.model+'）':''); }
 function ivSetMonth(o){
   ivOffset=o;
   document.getElementById('iv-m0').classList.toggle('on',o===0);
   document.getElementById('iv-m1').classList.toggle('on',o===1);
   renderInventory();
 }
-function ivPick(id,type){
-  document.getElementById('iv-type').value=type; ivToggle();
+function ivStep(d){
+  const el=document.getElementById('iv-qty');
+  const v=Math.max(0,Math.round(((Number(el.value)||0)+d)*100)/100);
+  el.value=v||'';
+}
+function ivPick(id,type){ openIvSheet(id,type); }
+function openIvSheet(id,type){
+  const x=ivItems.filter(i=>i.id===id)[0]; if(!x) return;
   document.getElementById('iv-item').value=id;
-  document.getElementById('iv-qty').focus();
-  document.getElementById('iv-qty').scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('iv-sheet-title').textContent=ivLabel(x);
+  document.getElementById('iv-sheet-sub').textContent='目前剩 '+x.stock+' '+x.unit+'　安全庫存 '+x.safety;
+  setSeg('iv-type',type||'領用');
+  document.getElementById('iv-qty').value=''; document.getElementById('iv-note').value='';
+  setDateMode('iv',ivOffset===1?'pick':'today');
+  if(ivOffset===1){ const mo=sxMonthOf(1); document.getElementById('iv-date').value=mo.y+'-'+sxPad(mo.m+1)+'-'+sxPad(new Date(mo.y,mo.m+1,0).getDate()); }
+  openSheet('sheet-iv');
+}
+function openIvItemSheet(){
+  document.getElementById('iv-edit-id').value='';
+  ['iv-new-name','iv-new-model','iv-new-unit','iv-new-safety'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('iv-item-title').textContent='新增品項';
+  openSheet('sheet-ivitem');
+}
+function ivEditItem(id){
+  const x=ivItems.filter(i=>i.id===id)[0]; if(!x) return;
+  document.getElementById('iv-edit-id').value=id;
+  document.getElementById('iv-new-name').value=x.name; document.getElementById('iv-new-model').value=x.model||'';
+  document.getElementById('iv-new-unit').value=x.unit; document.getElementById('iv-new-safety').value=x.safety;
+  document.getElementById('iv-item-title').textContent='修改品項：'+ivLabel(x);
+  openSheet('sheet-ivitem');
 }
 async function renderInventory(){
   const box=document.getElementById('iv-items'), list=document.getElementById('iv-list');
   if(!box) return;
-  const dEl=document.getElementById('iv-date');
-  const cur=sxMonthOf(0), prev=sxMonthOf(1);
-  dEl.min=prev.y+'-'+sxPad(prev.m+1)+'-01';
-  dEl.max=cur.y+'-'+sxPad(cur.m+1)+'-'+sxPad(new Date(cur.y,cur.m+1,0).getDate());
-  if(!dEl.value) dEl.value=sxDefaultDate();
-  ivToggle();
   box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   const mo=sxMonthOf(ivOffset);
   try {
@@ -1435,16 +1514,14 @@ async function renderInventory(){
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     ivItems=r.items||[];
     setInvDot((r.lowCount||0)>0); invDotAt=Date.now();
-    const sel=document.getElementById('iv-item'), keep=sel.value;
-    sel.innerHTML=ivItems.map(x=>'<option value="'+sxEsc(x.id)+'">'+sxEsc(x.name)+'（剩 '+x.stock+' '+sxEsc(x.unit)+'）</option>').join('');
-    if(keep) sel.value=keep;
     document.getElementById('iv-alert').innerHTML=r.lowCount>0?'<div style="background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px;text-align:center">⚠️ 有 '+r.lowCount+' 項耗材庫存不足，該補貨了</div>':'';
     box.innerHTML=ivItems.length?ivItems.map(x=>{
-      const left=(x.monthsLeft!=null)?'<span style="color:var(--sub)">約可用 '+x.monthsLeft+' 個月</span>':'<span style="color:var(--sub)">近3個月沒領用</span>';
-      return '<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">'+sxEsc(x.name)+(x.low?' <span style="color:#e74c3c;font-size:11px">⚠️ 該補貨</span>':'')+'</div><div style="font-size:20px;font-weight:900;color:'+(x.low?'#e74c3c':'#27ae60')+'">'+x.stock+' <span style="font-size:12px">'+sxEsc(x.unit)+'</span></div></div>'
-       +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:4px 0 6px"><span>安全庫存 '+x.safety+'　本月進 '+x.monthIn+'／用 '+x.monthOut+'</span>'+left+'</div>'
-       +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="margin:0;padding:6px" onclick="ivPick(\''+sxEsc(x.id)+'\',\'領用\')">➖ 領用</button><button class="btn btn-outline" style="margin:0;padding:6px" onclick="ivPick(\''+sxEsc(x.id)+'\',\'進貨\')">➕ 進貨</button></div></div>';
-    }).join(''):'<div class="empty" style="padding:20px">還沒有耗材品項，請先在下方新增</div>';
+      const left=(x.monthsLeft!=null)?'約可用 '+x.monthsLeft+' 個月':'近3個月沒領用';
+      const id=sxEsc(x.id);
+      return '<div class="iv-card" onclick="openIvSheet(\''+id+'\')"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:800">'+sxEsc(x.name)+(x.low?' <span style="color:#e74c3c;font-size:11px">⚠️ 該補貨</span>':'')+'</div>'+(x.model?'<div style="font-size:12px;color:var(--sub)">型號 '+sxEsc(x.model)+'</div>':'')+'</div><div style="font-size:22px;font-weight:900;color:'+(x.low?'#e74c3c':'#27ae60')+'">'+x.stock+' <span style="font-size:12px">'+sxEsc(x.unit)+'</span></div></div>'
+       +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:4px 0 6px"><span>安全庫存 '+x.safety+'　本月進 '+x.monthIn+'／用 '+x.monthOut+'</span><span>'+left+'</span></div>'
+       +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="margin:0;padding:6px;flex:1" onclick="event.stopPropagation();ivEditItem(\''+id+'\')">✏️ 修改</button><button class="btn btn-outline" style="margin:0;padding:6px;flex:1;color:#e74c3c;border-color:#e74c3c" onclick="event.stopPropagation();ivDeleteItem(\''+id+'\')">🗑️ 刪除</button></div></div>';
+    }).join(''):'<div class="empty" style="padding:20px">還沒有耗材品項，請按右上角「＋ 新增品項」</div>';
     const mv=r.moves||[];
     list.innerHTML=mv.length?mv.map(m=>{
       const inn=m.type==='進貨';
@@ -1461,30 +1538,35 @@ async function ivSaveMove(){
   const qty=Number(document.getElementById('iv-qty').value);
   const date=document.getElementById('iv-date').value;
   const note=document.getElementById('iv-note').value.trim();
-  if(!itemId){ toast('⚠️ 請先新增並選擇品項'); return; }
+  if(!itemId){ toast('⚠️ 請先選擇品項'); return; }
   if(!date){ toast('⚠️ 請選擇日期'); return; }
   if(!(qty>0)){ toast('⚠️ 請輸入數量'); return; }
-  const o={action:'invAddMove', ...hdAuth(), type, itemId, qty, date, note};
   const btn=document.getElementById('iv-save-btn'); btn.disabled=true; btn.textContent='儲存中...';
   try {
-    const r=await apiCall(o);
-    if(r.success){
-      toast('✅ 已登錄，目前庫存 '+r.stock);
-      document.getElementById('iv-qty').value=''; document.getElementById('iv-note').value='';
-      ivToggle(); renderInventory();
-    } else toast('❌ '+(r.error||'儲存失敗'));
+    const r=await apiCall({action:'invAddMove', ...hdAuth(), type, itemId, qty, date, note});
+    if(r.success){ toast('✅ 已登錄，目前庫存 '+r.stock); closeSheet(); renderInventory(); }
+    else toast('❌ '+(r.error||'儲存失敗'));
   } catch(e){ toast('❌ 連線失敗'); }
   btn.disabled=false; btn.textContent='💾 儲存';
 }
-async function ivAddItem(){
+async function ivSaveItem(){
+  const itemId=document.getElementById('iv-edit-id').value;
   const itemName=document.getElementById('iv-new-name').value.trim();
+  const model=document.getElementById('iv-new-model').value.trim();
   const unit=document.getElementById('iv-new-unit').value.trim();
   const safety=document.getElementById('iv-new-safety').value;
   if(!itemName){ toast('⚠️ 請輸入品名'); return; }
   try {
-    const r=await apiCall({action:'invAddItem', ...hdAuth(), itemName, unit, safety});
-    if(r.success){ toast('✅ 已新增 '+itemName); ['iv-new-name','iv-new-unit','iv-new-safety'].forEach(id=>document.getElementById(id).value=''); renderInventory(); }
-    else toast('❌ '+(r.error||'新增失敗'));
+    const r=await apiCall(itemId?{action:'invUpdateItem', ...hdAuth(), itemId, itemName, model, unit, safety}:{action:'invAddItem', ...hdAuth(), itemName, model, unit, safety});
+    if(r.success){ toast(itemId?'✅ 已修改':'✅ 已新增 '+itemName); closeSheet(); renderInventory(); }
+    else toast('❌ '+(r.error||'失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+}
+async function ivDeleteItem(id){
+  if(!confirm('確定刪除這個品項？（已有進出紀錄的品項無法刪除）')) return;
+  try {
+    const r=await apiCall({action:'invDeleteItem', ...hdAuth(), itemId:id});
+    if(r.success){ toast('🗑️ 已刪除'); renderInventory(); } else toast('❌ '+(r.error||'刪除失敗'));
   } catch(e){ toast('❌ 連線失敗'); }
 }
 async function ivDeleteMove(id){
@@ -1495,6 +1577,18 @@ async function ivDeleteMove(id){
     else toast('❌ '+(r.error||'刪除失敗'));
   } catch(e){ toast('❌ 連線失敗'); }
 }
+
+/* ===== 支出彈出表單 ===== */
+function openSxSheet(){
+  setSeg('sx-kind',document.getElementById('sx-kind').value||'支出');
+  setSeg('sx-cat',document.getElementById('sx-cat').value||'車輛費用');
+  setSeg('sx-company',document.getElementById('sx-company').value);
+  sxToggleKind(); sxRefreshWords();
+  if(sxOffset===1){ document.getElementById('sx-date').value=sxDefaultDate(); setDateMode('sx','pick'); document.getElementById('sx-date').value=sxDefaultDate(); }
+  else setDateMode('sx','today');
+  openSheet('sheet-sx');
+}
+function sxPickWord(w){ document.getElementById('sx-desc').value=w; }
 
 function sxSetMonth(o){
   sxOffset=o;
@@ -1553,6 +1647,7 @@ async function saveSeniorExpense(){
     const r=await apiCall({action:'seniorAddExpense', ...hdAuth(), date, category, description, amount, note, company:document.getElementById('sx-company').value, kind});
     if(r.success){
       toast((kind==='收入'?'✅ 已記入零用金收入 ':'✅ 已儲存 ')+description+' $'+amount);
+      closeSheet();
       document.getElementById('sx-desc').value='';
       document.getElementById('sx-amount').value='';
       document.getElementById('sx-note').value='';

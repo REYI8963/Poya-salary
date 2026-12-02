@@ -141,12 +141,28 @@
 
   .empty { text-align:center; color:#d0a0b4; padding:40px 20px; font-size:14px; }
   .loading { text-align:center; color:var(--sub); padding:30px; font-size:14px; }
-  .toast { display:none; position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:var(--text); color:white; padding:11px 22px; border-radius:22px; font-size:13px; z-index:999; white-space:nowrap; }
+  .toast { display:none; position:fixed; bottom:92px; left:50%; transform:translateX(-50%); background:var(--text); color:white; padding:11px 22px; border-radius:22px; font-size:13px; z-index:999; white-space:nowrap; }
   .ov-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
   .ov-grid > div { min-width:0; }
   .ov-stat .stat-box { min-width:0; padding:12px 4px; }
   .ov-stat .stat-num { font-size:clamp(12px,4.2vw,17px); white-space:nowrap; }
   @media (max-width:520px) { .ov-grid { grid-template-columns:minmax(0,1fr); gap:20px; } }
+  .card.fold > .card-title { cursor:pointer; display:flex; justify-content:flex-start; align-items:center; }
+  .card.fold > .card-title::after { content:'展開 ▾'; margin-left:auto; font-size:12px; font-weight:600; color:var(--pink); }
+  .card.fold.open > .card-title::after { content:'收起 ▴'; }
+  .card.fold:not(.open) > :not(.card-title) { display:none; }
+  .card.fold:not(.open) > .card-title { margin-bottom:0; border-bottom:none; padding-bottom:0; }
+  .tab.grp-hide { display:none !important; }
+  .tabs.one { display:none; }
+  .tab .rd { display:none; width:8px; height:8px; border-radius:50%; background:#e74c3c; margin-left:4px; vertical-align:middle; }
+  #app-screen { padding-bottom:78px; }
+  .gnav { position:fixed; left:0; right:0; bottom:0; z-index:120; display:flex; background:white; border-top:1.5px solid var(--border); padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -2px 12px rgba(200,24,95,0.10); }
+  .gnav-btn { flex:1; position:relative; border:none; background:none; padding:8px 2px 7px; cursor:pointer; color:var(--sub); font-family:inherit; }
+  .gnav-btn .gi { display:block; font-size:21px; line-height:1.1; }
+  .gnav-btn .gl { display:block; font-size:11px; font-weight:700; margin-top:2px; white-space:nowrap; }
+  .gnav-btn.on { color:var(--pink); }
+  .gnav-btn.on::before { content:''; position:absolute; top:0; left:25%; right:25%; height:3px; border-radius:0 0 3px 3px; background:var(--pink); }
+  .gnav-btn .rdot { display:none; position:absolute; top:5px; left:calc(50% + 8px); width:10px; height:10px; border-radius:50%; background:#e74c3c; border:2px solid white; }
   .company-bar { display:flex; align-items:center; gap:8px; padding:10px 16px; background:var(--pink-ll); border-bottom:1px solid var(--border); flex-wrap:wrap; }
   .company-bar .cb-label { font-size:12px; font-weight:700; color:var(--sub); }
   .company-chip { padding:6px 14px; border:1.5px solid var(--border); border-radius:20px; font-size:13px; font-weight:700; background:white; color:var(--sub); cursor:pointer; }
@@ -190,6 +206,12 @@
   </header>
   <div class="tabs" id="main-tabs">
     <!-- 動態根據角色顯示 -->
+  </div>
+  <div class="gnav" id="gnav">
+    <button class="gnav-btn on" data-g="co" onclick="goGroup('co')"><span class="gi">🏢</span><span class="gl">公司概況</span></button>
+    <button class="gnav-btn" data-g="dr" onclick="goGroup('dr')"><span class="gi">🚚</span><span class="gl">司機概況</span></button>
+    <button class="gnav-btn" data-g="ac" onclick="goGroup('ac')"><span class="gi">💸</span><span class="gl">帳務管理</span><span class="rdot" id="ac-dot"></span></button>
+    <button class="gnav-btn" data-g="sys" onclick="goGroup('sys')"><span class="gi">⚙️</span><span class="gl">系統設定</span></button>
   </div>
   <div class="company-bar" id="company-bar">
     <span class="cb-label">🏢 公司</span>
@@ -280,8 +302,8 @@
     </div>
     <div id="expense-total-card"></div>
     <div id="petty-card"></div>
-    <div class="card">
-      <div class="card-title">勞保費／健保費（公司負擔）</div>
+    <div class="card fold" id="fold-fees">
+      <div class="card-title" onclick="this.parentElement.classList.toggle('open')">勞保費／健保費（公司負擔）</div>
       <div class="rate-grid">
         <div class="rate-item"><div class="rate-label">勞保費 / 月</div><input class="rate-input" type="number" id="exp-labor" placeholder="0"></div>
         <div class="rate-item"><div class="rate-label">健保費 / 月</div><input class="rate-input" type="number" id="exp-health" placeholder="0"></div>
@@ -289,8 +311,8 @@
       <div id="exp-fee-note" style="font-size:11px;color:var(--sub);margin:10px 0;line-height:1.6"></div>
       <button class="btn btn-primary" onclick="saveCompanyFeesUI()">💾 儲存（從此月份起生效）</button>
     </div>
-    <div class="card">
-      <div class="card-title">新增雜支／零用金收入</div>
+    <div class="card fold" id="fold-exp">
+      <div class="card-title" onclick="this.parentElement.classList.toggle('open')">新增雜支／零用金收入</div>
       <div class="fg"><label>類型</label>
         <select id="exp-kind" onchange="toggleExpKind()">
           <option value="支出">➖ 支出（雜支）</option>
@@ -335,17 +357,18 @@
       <div id="inv-items"></div>
       <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">庫存＝進貨總和 − 領用總和（全公司共用）。「平均月用量」是近 90 天領用量 ÷ 3，「約可用」＝目前庫存 ÷ 平均月用量。</div>
     </div>
-    <div class="card">
-      <div class="card-title" id="inv-form-title">新增品項</div>
+    <div class="card fold" id="fold-inv-item">
+      <div class="card-title" id="inv-form-title" onclick="this.parentElement.classList.toggle('open')">新增品項</div>
       <input type="hidden" id="inv-edit-id">
       <div class="fg"><label>品名</label><input type="text" id="inv-name" placeholder="例：膠帶"></div>
+      <div class="fg"><label>型號（選填，購買時用來核對）</label><input type="text" id="inv-model" placeholder="例：48mm×50m"></div>
       <div class="fg"><label>單位</label><input type="text" id="inv-unit" placeholder="例：捲、箱、包"></div>
       <div class="fg"><label>安全庫存（低於這個數量就標紅提醒補貨）</label><input type="number" id="inv-safety" min="0" step="any" placeholder="例：10"></div>
       <button class="btn btn-green" id="inv-item-btn" onclick="invSaveItem()">➕ 新增品項</button>
       <button class="btn btn-outline" id="inv-cancel-btn" style="display:none" onclick="invCancelEdit()">取消修改</button>
     </div>
-    <div class="card">
-      <div class="card-title">登錄進貨／領用</div>
+    <div class="card fold" id="fold-inv-move">
+      <div class="card-title" onclick="this.parentElement.classList.toggle('open')">登錄進貨／領用</div>
       <div class="fg"><label>類型</label>
         <select id="inv-type" onchange="invToggle()">
           <option value="領用">➖ 領用</option>
@@ -1058,6 +1081,7 @@ let expenseCache = null;
 
 function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* ===== 庫存 ===== */
+function foldSet(id, open) { const c = document.getElementById(id); if (c) c.classList.toggle('open', !!open); }
 let invYear = 0, invMonth0 = 0, invCache = null;
 async function loadInventory() {
   if(!invYear){ const n=new Date(); invYear=n.getFullYear(); invMonth0=n.getMonth(); }
@@ -1070,7 +1094,7 @@ async function loadInventory() {
   try {
     const r=await apiCall({action:'invGet', password:adminPw, year:invYear, month:invMonth0+1});
     if(r.error){ box.innerHTML='<div class="empty">❌ '+escHtml(r.error)+'</div>'; return; }
-    invCache=r; renderInventory();
+    invCache=r; setInvDot((r.lowCount||0)>0); renderInventory();
   } catch(e){ box.innerHTML='<div class="empty">❌ 連線失敗</div>'; }
 }
 function renderInventory() {
@@ -1078,14 +1102,14 @@ function renderInventory() {
   const items=r.items||[];
   document.getElementById('inv-alert').innerHTML=r.lowCount>0?'<div style="background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px;text-align:center">⚠️ 有 '+r.lowCount+' 項耗材庫存不足，該補貨了：'+escHtml(items.filter(x=>x.low).map(x=>x.name).join('、'))+'</div>':'';
   const sel=document.getElementById('inv-item'), keep=sel.value;
-  sel.innerHTML=items.map(x=>'<option value="'+escHtml(x.id)+'">'+escHtml(x.name)+'（剩 '+x.stock+' '+escHtml(x.unit)+'）</option>').join('');
+  sel.innerHTML=items.map(x=>'<option value="'+escHtml(x.id)+'">'+escHtml(x.name)+(x.model?'（'+escHtml(x.model)+'）':'')+'（剩 '+x.stock+' '+escHtml(x.unit)+'）</option>').join('');
   if(keep) sel.value=keep;
   document.getElementById('inv-items').innerHTML=items.length?items.map(x=>{
     const cap=Math.max(x.safety*2,x.stock,1), pct=Math.max(0,Math.min(100,Math.round(x.stock/cap*100)));
     const left=x.monthsLeft!=null?'約可用 '+x.monthsLeft+' 個月':'近3個月沒領用';
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <div style="font-weight:800;font-size:15px">${escHtml(x.name)}${x.low?' <span style="color:#e74c3c;font-size:11px">⚠️ 該補貨</span>':''}</div>
+        <div><div style="font-weight:800;font-size:15px">${escHtml(x.name)}${x.low?' <span style="color:#e74c3c;font-size:11px">⚠️ 該補貨</span>':''}</div>${x.model?'<div style="font-size:12px;color:var(--sub)">型號 '+escHtml(x.model)+'</div>':''}</div>
         <div style="font-size:22px;font-weight:900;color:${x.low?'#e74c3c':'var(--green)'}">${x.stock} <span style="font-size:12px">${escHtml(x.unit)}</span></div>
       </div>
       <div style="background:var(--pink-l);border-radius:6px;height:8px;margin:8px 0"><div style="background:${x.low?'#e74c3c':'var(--green)'};height:8px;border-radius:6px;width:${pct}%"></div></div>
@@ -1112,27 +1136,30 @@ function invToggle(){}
 function invEditItem(id){
   const x=((invCache&&invCache.items)||[]).filter(i=>i.id===id)[0]; if(!x) return;
   document.getElementById('inv-edit-id').value=id;
-  document.getElementById('inv-name').value=x.name; document.getElementById('inv-unit').value=x.unit; document.getElementById('inv-safety').value=x.safety;
+  document.getElementById('inv-name').value=x.name; document.getElementById('inv-model').value=x.model||''; document.getElementById('inv-unit').value=x.unit; document.getElementById('inv-safety').value=x.safety;
   document.getElementById('inv-form-title').textContent='修改品項：'+x.name;
+  foldSet('fold-inv-item',true);
   document.getElementById('inv-item-btn').textContent='💾 儲存修改';
   document.getElementById('inv-cancel-btn').style.display='block';
   document.getElementById('inv-name').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function invCancelEdit(){
-  ['inv-edit-id','inv-name','inv-unit','inv-safety'].forEach(i=>document.getElementById(i).value='');
+  ['inv-edit-id','inv-name','inv-model','inv-unit','inv-safety'].forEach(i=>document.getElementById(i).value='');
   document.getElementById('inv-form-title').textContent='新增品項';
   document.getElementById('inv-item-btn').textContent='➕ 新增品項';
   document.getElementById('inv-cancel-btn').style.display='none';
+  foldSet('fold-inv-item',false);
 }
 async function invSaveItem(){
   const itemId=document.getElementById('inv-edit-id').value;
   const itemName=document.getElementById('inv-name').value.trim();
+  const model=document.getElementById('inv-model').value.trim();
   const unit=document.getElementById('inv-unit').value.trim();
   const safety=document.getElementById('inv-safety').value;
   if(!itemName){ toast('⚠️ 請輸入品名'); return; }
   try {
-    const r=await apiCall(itemId?{action:'invUpdateItem',password:adminPw,itemId,itemName,unit,safety}:{action:'invAddItem',password:adminPw,itemName,unit,safety});
-    if(r.success){ toast(itemId?'✅ 已修改':'✅ 已新增 '+itemName); invCancelEdit(); loadInventory(); }
+    const r=await apiCall(itemId?{action:'invUpdateItem',password:adminPw,itemId,itemName,model,unit,safety}:{action:'invAddItem',password:adminPw,itemName,model,unit,safety});
+    if(r.success){ toast(itemId?'✅ 已修改':'✅ 已新增 '+itemName); invCancelEdit(); foldSet('fold-inv-item',false); loadInventory(); }
     else toast('❌ '+(r.error||'失敗'));
   } catch(e){ toast('❌ 連線失敗'); }
 }
@@ -1157,6 +1184,7 @@ async function invSaveMove(){
     const r=await apiCall(o);
     if(r.success){
       toast('✅ 已登錄，目前庫存 '+r.stock);
+      foldSet('fold-inv-move',false);
       ['inv-qty','inv-note'].forEach(i=>document.getElementById(i).value='');
       invToggle(); clearApiCache(); loadInventory();
     } else toast('❌ '+(r.error||'失敗'));
@@ -1315,6 +1343,7 @@ async function addExpenseEntry() {
     const r = await apiCall({action:'addExpense', password:adminPw, date, category, description, amount, note, company, kind});
     if(r.success){
       toast((kind==='收入'?'✅ 已撥入零用金 ':'✅ 已新增 ')+description+' '+fmt$(amount));
+      foldSet('fold-exp',false);
       document.getElementById('exp-desc').value='';
       document.getElementById('exp-amount').value='';
       document.getElementById('exp-note').value='';
@@ -1516,20 +1545,50 @@ async function adminLogin() {
 function buildTabs() {
   const tabs = document.getElementById('main-tabs');
   const allTabs = [
-    {id:'overview', label:'📈 收支概況'},
-    {id:'revenue', label:'📊 本月收入'},
-    {id:'expense', label:'💸 本月支出'},
-    {id:'inventory', label:'📦 庫存'},
-    {id:'salary', label:'\u{1F4B0} \u85AA\u8CC7\u6982\u6CC1'},
-    {id:'calendar', label:'\u{1F4C5} \u51FA\u52E4\u6708\u66C6'},
-    {id:'freight', label:'\u{1F69B} \u904B\u8CBB\u8A2D\u5B9A'},
-    {id:'rates', label:'\u2699\uFE0F \u85AA\u8CC7\u8A2D\u5B9A'},
-    {id:'accounts', label:'\u{1F464} \u5E33\u865F\u7BA1\u7406'},
-    {id:'cleanup', label:'\u{1F5D1}\uFE0F \u8CC7\u6599\u6E05\u7406'},
+    {id:'overview', g:'co', label:'📈 收支概況'},
+    {id:'revenue', g:'co', label:'📊 本月收入'},
+    {id:'salary', g:'dr', label:'\u{1F4B0} \u85AA\u8CC7\u6982\u6CC1'},
+    {id:'calendar', g:'dr', label:'\u{1F4C5} \u51FA\u52E4\u6708\u66C6'},
+    {id:'expense', g:'ac', label:'💸 本月支出／零用金'},
+    {id:'inventory', g:'ac', label:'📦 庫存<span class="rd" id="inv-rd"></span>'},
+    {id:'freight', g:'sys', label:'\u{1F69B} \u904B\u8CBB\u8A2D\u5B9A'},
+    {id:'rates', g:'sys', label:'\u2699\uFE0F \u85AA\u8CC7\u8A2D\u5B9A'},
+    {id:'accounts', g:'sys', label:'\u{1F464} \u5E33\u865F\u7BA1\u7406'},
+    {id:'cleanup', g:'sys', label:'\u{1F5D1}\uFE0F \u8CC7\u6599\u6E05\u7406'},
   ];
-  tabs.innerHTML = allTabs.map((t,i)=>`<div class="tab ${i===0?'on':''}" onclick="showTab('${t.id}',this)">${t.label}</div>`).join('');
+  tabs.innerHTML = allTabs.map((t,i)=>`<div class="tab ${i===0?'on':''}" data-g="${t.g}" data-t="${t.id}" onclick="showTab('${t.id}',this)">${t.label}</div>`).join('');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.getElementById('page-overview').classList.add('on');
+  lastTabOf = {}; applyGroupUI('co');
+  refreshInvDot(true);
+}
+
+let curGroup = 'co', lastTabOf = {};
+function applyGroupUI(g) {
+  curGroup = g;
+  const tabs = [...document.querySelectorAll('#main-tabs .tab')];
+  tabs.forEach(t => t.classList.toggle('grp-hide', t.dataset.g !== g));
+  const vis = tabs.filter(t => t.dataset.g === g);
+  const bar = document.getElementById('main-tabs'); if (bar) bar.classList.toggle('one', vis.length <= 1);
+  document.querySelectorAll('.gnav-btn').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+  return vis;
+}
+function goGroup(g) {
+  const vis = applyGroupUI(g);
+  const pick = vis.find(t => t.dataset.t === lastTabOf[g]) || vis[0];
+  if (pick) showTab(pick.dataset.t, pick);
+}
+function setInvDot(on) {
+  const a = document.getElementById('ac-dot'), b = document.getElementById('inv-rd');
+  if (a) a.style.display = on ? 'block' : 'none';
+  if (b) b.style.display = on ? 'inline-block' : 'none';
+}
+async function refreshInvDot() {
+  try {
+    const n = new Date();
+    const r = await apiCall({action:'invGet', password:adminPw, year:n.getFullYear(), month:n.getMonth()+1});
+    if (r && r.success) setInvDot((r.lowCount||0) > 0);
+  } catch(e) {}
 }
 
 function adminLogout() {
@@ -1541,6 +1600,7 @@ function adminLogout() {
 }
 
 function showTab(t,el) {
+  if (el && el.dataset && el.dataset.g) { lastTabOf[el.dataset.g] = t; if (el.dataset.g !== curGroup) applyGroupUI(el.dataset.g); }
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('on'));
   document.getElementById('page-'+t).classList.add('on'); el.classList.add('on');
