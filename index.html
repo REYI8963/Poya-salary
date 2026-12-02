@@ -1109,12 +1109,13 @@ function sxDefaultDate(){
   return mo.y+'-'+sxPad(mo.m+1)+'-'+sxPad(new Date(mo.y,mo.m+1,0).getDate());
 }
 function sxRefreshWords(){
-  const cat=document.getElementById('sx-cat').value;
+  const cat=document.getElementById('sx-kind')&&document.getElementById('sx-kind').value==='收入'?'零用金撥入':document.getElementById('sx-cat').value;
   const words=[];
   (SX_WORDS[cat]||[]).concat(sxServerWords[cat]||[]).forEach(w=>{ if(words.indexOf(w)===-1) words.push(w); });
   document.getElementById('sx-words').innerHTML=words.map(w=>'<option value="'+sxEsc(w)+'">').join('');
 }
 function sxToggleKind(){
+  setTimeout(sxRefreshWords,0);
   const inc=document.getElementById('sx-kind').value==='收入';
   document.getElementById('sx-company-fg').style.display=inc?'none':'';
   document.getElementById('sx-cat-fg').style.display=inc?'none':'';

@@ -1019,7 +1019,7 @@ function expenseMonthPrev(){ expenseMonth--; if(expenseMonth<0){expenseMonth=11;
 function expenseMonthNext(){ expenseMonth++; if(expenseMonth>11){expenseMonth=0;expenseYear++;} updateLabels(); loadExpenses(); }
 
 function refreshExpenseWords(){
-  const cat = document.getElementById('exp-cat').value;
+  const cat = document.getElementById('exp-kind') && document.getElementById('exp-kind').value==='收入' ? '零用金撥入' : document.getElementById('exp-cat').value;
   const server = (expenseCache && expenseCache.words && expenseCache.words[cat]) || [];
   const words = [];
   (EXPENSE_WORDS[cat]||[]).concat(server).forEach(w=>{ if(words.indexOf(w)===-1) words.push(w); });
@@ -1126,6 +1126,7 @@ function renderPetty(r){
     </div>`).join('') : '<div class="empty" style="padding:20px">本月沒有零用金收入</div>';
 }
 function toggleExpKind(){
+  setTimeout(refreshExpenseWords,0);
   const inc = document.getElementById('exp-kind').value==='收入';
   document.getElementById('exp-company-fg').style.display = inc?'none':'';
   document.getElementById('exp-cat-fg').style.display = inc?'none':'';
