@@ -327,6 +327,48 @@
     </div>
   </div>
 
+  <!-- 庫存 -->
+  <div class="page" id="page-inventory">
+    <div id="inv-alert"></div>
+    <div class="card">
+      <div class="card-title">📦 耗材庫存一覽</div>
+      <div id="inv-items"></div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">庫存＝進貨總和 − 領用總和（全公司共用）。「平均月用量」是近 90 天領用量 ÷ 3，「約可用」＝目前庫存 ÷ 平均月用量。</div>
+    </div>
+    <div class="card">
+      <div class="card-title" id="inv-form-title">新增品項</div>
+      <input type="hidden" id="inv-edit-id">
+      <div class="fg"><label>品名</label><input type="text" id="inv-name" placeholder="例：膠帶"></div>
+      <div class="fg"><label>單位</label><input type="text" id="inv-unit" placeholder="例：捲、箱、包"></div>
+      <div class="fg"><label>安全庫存（低於這個數量就標紅提醒補貨）</label><input type="number" id="inv-safety" min="0" step="any" placeholder="例：10"></div>
+      <button class="btn btn-green" id="inv-item-btn" onclick="invSaveItem()">➕ 新增品項</button>
+      <button class="btn btn-outline" id="inv-cancel-btn" style="display:none" onclick="invCancelEdit()">取消修改</button>
+    </div>
+    <div class="card">
+      <div class="card-title">登錄進貨／領用</div>
+      <div class="fg"><label>類型</label>
+        <select id="inv-type" onchange="invToggle()">
+          <option value="領用">➖ 領用</option>
+          <option value="進貨">➕ 進貨</option>
+        </select>
+      </div>
+      <div class="fg"><label>品項</label><select id="inv-item"></select></div>
+      <div class="fg"><label>數量</label><input type="number" id="inv-qty" min="0" step="any" placeholder="例：10"></div>
+      <div class="fg"><label>日期</label><input type="date" id="inv-date"></div>
+      <div class="fg"><label>備註</label><input type="text" id="inv-note" placeholder="選填"></div>
+      <button class="btn btn-green" onclick="invSaveMove()">➕ 登錄</button>
+    </div>
+    <div class="card">
+      <div class="card-title">進出明細</div>
+      <div class="month-nav">
+        <button class="nav-btn" onclick="invMonthStep(-1)">‹</button>
+        <div class="month-label" id="inv-month-label"></div>
+        <button class="nav-btn" onclick="invMonthStep(1)">›</button>
+      </div>
+      <div id="inv-list" style="margin-top:10px"></div>
+    </div>
+  </div>
+
   <!-- 運費設定 -->
   <div class="page" id="page-freight">
     <div class="card">
@@ -1015,6 +1057,119 @@ const EXPENSE_ICONS = {'車輛費用':'🚗','規費稅金':'📋','總務雜支
 let expenseCache = null;
 
 function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+/* ===== 庫存 ===== */
+let invYear = 0, invMonth0 = 0, invCache = null;
+async function loadInventory() {
+  if(!invYear){ const n=new Date(); invYear=n.getFullYear(); invMonth0=n.getMonth(); }
+  document.getElementById('inv-month-label').textContent=(invYear-1911)+'年'+(invMonth0+1)+'月';
+  const dEl=document.getElementById('inv-date');
+  if(!dEl.value){ const n=new Date(); dEl.value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+  invToggle();
+  const box=document.getElementById('inv-items');
+  box.innerHTML='<div class="loading">🔄 載入中...</div>';
+  try {
+    const r=await apiCall({action:'invGet', password:adminPw, year:invYear, month:invMonth0+1});
+    if(r.error){ box.innerHTML='<div class="empty">❌ '+escHtml(r.error)+'</div>'; return; }
+    invCache=r; renderInventory();
+  } catch(e){ box.innerHTML='<div class="empty">❌ 連線失敗</div>'; }
+}
+function renderInventory() {
+  const r=invCache; if(!r) return;
+  const items=r.items||[];
+  document.getElementById('inv-alert').innerHTML=r.lowCount>0?'<div style="background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px;text-align:center">⚠️ 有 '+r.lowCount+' 項耗材庫存不足，該補貨了：'+escHtml(items.filter(x=>x.low).map(x=>x.name).join('、'))+'</div>':'';
+  const sel=document.getElementById('inv-item'), keep=sel.value;
+  sel.innerHTML=items.map(x=>'<option value="'+escHtml(x.id)+'">'+escHtml(x.name)+'（剩 '+x.stock+' '+escHtml(x.unit)+'）</option>').join('');
+  if(keep) sel.value=keep;
+  document.getElementById('inv-items').innerHTML=items.length?items.map(x=>{
+    const cap=Math.max(x.safety*2,x.stock,1), pct=Math.max(0,Math.min(100,Math.round(x.stock/cap*100)));
+    const left=x.monthsLeft!=null?'約可用 '+x.monthsLeft+' 個月':'近3個月沒領用';
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800;font-size:15px">${escHtml(x.name)}${x.low?' <span style="color:#e74c3c;font-size:11px">⚠️ 該補貨</span>':''}</div>
+        <div style="font-size:22px;font-weight:900;color:${x.low?'#e74c3c':'var(--green)'}">${x.stock} <span style="font-size:12px">${escHtml(x.unit)}</span></div>
+      </div>
+      <div style="background:var(--pink-l);border-radius:6px;height:8px;margin:8px 0"><div style="background:${x.low?'#e74c3c':'var(--green)'};height:8px;border-radius:6px;width:${pct}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sub);flex-wrap:wrap;gap:4px">
+        <span>安全庫存 ${x.safety}</span><span>本月進 ${x.monthIn}／用 ${x.monthOut}</span><span>平均月用量 ${x.avgMonthly}</span><span>${left}</span>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn-sm" onclick="invEditItem('${escHtml(x.id)}')">✏️ 修改</button>
+        <button class="btn-sm btn-sm-del" onclick="invDeleteItem('${escHtml(x.id)}')">🗑️ 刪除</button>
+      </div></div>`;
+  }).join(''):'<div class="empty" style="padding:20px">還沒有耗材品項，請先在下方新增</div>';
+  const mv=r.moves||[];
+  document.getElementById('inv-list').innerHTML=mv.length?mv.map(m=>{
+    const inn=m.type==='進貨';
+    return `<div class="deduction-item" style="border-color:var(--border);border-left-color:${inn?'var(--green)':'var(--pink)'}">
+      <div class="deduction-info"><div class="name">${inn?'➕':'➖'} ${escHtml(m.itemName)}</div>
+        <div class="reason">${fmtDate(m.date)} ｜ ${escHtml(m.type)} ｜ 登錄：${escHtml(m.by)}${m.note?' ｜ '+escHtml(m.note):''}</div></div>
+      <div style="display:flex;align-items:center;gap:10px"><div class="deduction-amount" style="color:${inn?'var(--green)':'var(--pink)'}">${inn?'+':'−'}${m.qty}</div>
+      <button class="btn-sm btn-sm-del" onclick="invDeleteMove('${escHtml(m.id)}')">🗑️</button></div></div>`;
+  }).join(''):'<div class="empty" style="padding:20px">這個月沒有進出紀錄</div>';
+}
+function invMonthStep(d){ invMonth0+=d; if(invMonth0<0){invMonth0=11;invYear--;} if(invMonth0>11){invMonth0=0;invYear++;} loadInventory(); }
+function invToggle(){}
+function invEditItem(id){
+  const x=((invCache&&invCache.items)||[]).filter(i=>i.id===id)[0]; if(!x) return;
+  document.getElementById('inv-edit-id').value=id;
+  document.getElementById('inv-name').value=x.name; document.getElementById('inv-unit').value=x.unit; document.getElementById('inv-safety').value=x.safety;
+  document.getElementById('inv-form-title').textContent='修改品項：'+x.name;
+  document.getElementById('inv-item-btn').textContent='💾 儲存修改';
+  document.getElementById('inv-cancel-btn').style.display='block';
+  document.getElementById('inv-name').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function invCancelEdit(){
+  ['inv-edit-id','inv-name','inv-unit','inv-safety'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('inv-form-title').textContent='新增品項';
+  document.getElementById('inv-item-btn').textContent='➕ 新增品項';
+  document.getElementById('inv-cancel-btn').style.display='none';
+}
+async function invSaveItem(){
+  const itemId=document.getElementById('inv-edit-id').value;
+  const itemName=document.getElementById('inv-name').value.trim();
+  const unit=document.getElementById('inv-unit').value.trim();
+  const safety=document.getElementById('inv-safety').value;
+  if(!itemName){ toast('⚠️ 請輸入品名'); return; }
+  try {
+    const r=await apiCall(itemId?{action:'invUpdateItem',password:adminPw,itemId,itemName,unit,safety}:{action:'invAddItem',password:adminPw,itemName,unit,safety});
+    if(r.success){ toast(itemId?'✅ 已修改':'✅ 已新增 '+itemName); invCancelEdit(); loadInventory(); }
+    else toast('❌ '+(r.error||'失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+}
+async function invDeleteItem(id){
+  if(!confirm('確定刪除這個品項？（已有進出紀錄的品項無法刪除）')) return;
+  try {
+    const r=await apiCall({action:'invDeleteItem',password:adminPw,itemId:id});
+    if(r.success){ toast('🗑️ 已刪除'); loadInventory(); } else toast('❌ '+(r.error||'刪除失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+}
+async function invSaveMove(){
+  const type=document.getElementById('inv-type').value;
+  const itemId=document.getElementById('inv-item').value;
+  const qty=Number(document.getElementById('inv-qty').value);
+  const date=document.getElementById('inv-date').value;
+  const note=document.getElementById('inv-note').value.trim();
+  if(!itemId){ toast('⚠️ 請先新增並選擇品項'); return; }
+  if(!date){ toast('⚠️ 請選擇日期'); return; }
+  if(!(qty>0)){ toast('⚠️ 請輸入數量'); return; }
+  const o={action:'invAddMove',password:adminPw,type,itemId,qty,date,note};
+  try {
+    const r=await apiCall(o);
+    if(r.success){
+      toast('✅ 已登錄，目前庫存 '+r.stock);
+      ['inv-qty','inv-note'].forEach(i=>document.getElementById(i).value='');
+      invToggle(); clearApiCache(); loadInventory();
+    } else toast('❌ '+(r.error||'失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+}
+async function invDeleteMove(id){
+  if(!confirm('確定刪除這筆進出紀錄？')) return;
+  try {
+    const r=await apiCall({action:'invDeleteMove',password:adminPw,id});
+    if(r.success){ toast('🗑️ 已刪除'); clearApiCache(); loadInventory(); } else toast('❌ '+(r.error||'刪除失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+}
+
 function expenseMonthPrev(){ expenseMonth--; if(expenseMonth<0){expenseMonth=11;expenseYear--;} updateLabels(); loadExpenses(); }
 function expenseMonthNext(){ expenseMonth++; if(expenseMonth>11){expenseMonth=0;expenseYear++;} updateLabels(); loadExpenses(); }
 
@@ -1364,6 +1519,7 @@ function buildTabs() {
     {id:'overview', label:'📈 收支概況'},
     {id:'revenue', label:'📊 本月收入'},
     {id:'expense', label:'💸 本月支出'},
+    {id:'inventory', label:'📦 庫存'},
     {id:'salary', label:'\u{1F4B0} \u85AA\u8CC7\u6982\u6CC1'},
     {id:'calendar', label:'\u{1F4C5} \u51FA\u52E4\u6708\u66C6'},
     {id:'freight', label:'\u{1F69B} \u904B\u8CBB\u8A2D\u5B9A'},
@@ -1392,6 +1548,7 @@ function showTab(t,el) {
   if(t==='overview') loadOverview();
   if(t==='revenue') loadRevenue();
   if(t==='expense') loadExpenses();
+  if(t==='inventory') loadInventory();
   if(t==='salary') loadSalary();
   if(t==='calendar') renderCalendar();
   if(t==='freight') loadFreightSettings();

@@ -181,6 +181,7 @@
     <div class="tab" id="senior-trips-tab" style="display:none" onclick="showTab('senior-trips',this)">📊 全員趟次</div>
     <div class="tab" id="senior-acc-tab" style="display:none" onclick="showTab('senior-acc',this)">👤 帳號</div>
     <div class="tab" id="harddrop-tab" style="display:none" onclick="showTab('harddrop',this)">🚧 困下費</div>
+    <div class="tab" id="inv-tab" style="display:none" onclick="showTab('inv',this)">📦 庫存</div>
     <div class="tab" id="expense-tab" style="display:none" onclick="showTab('expense',this)">💸 支出</div>
   </div>
 
@@ -350,6 +351,46 @@
     </div>
     <div id="st-list"></div>
     <div style="font-size:11px;color:var(--sub);padding:0 4px 12px;line-height:1.6">這裡只顯示趟次與趟次薪資（不含底薪、勞健保、扣款）。平均是「有出勤的司機」的平均趟數。</div>
+  </div>
+
+  <!-- 庫存管理（幹部） -->
+  <div class="page" id="page-inv">
+    <div id="iv-alert"></div>
+    <div class="card">
+      <div class="card-title">📦 目前庫存</div>
+      <div id="iv-items"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">登錄進貨／領用</div>
+      <div class="fg"><label>類型</label>
+        <select id="iv-type" onchange="ivToggle()">
+          <option value="領用">➖ 領用（拿去用）</option>
+          <option value="進貨">➕ 進貨（補貨進來）</option>
+        </select>
+      </div>
+      <div class="fg"><label>品項</label><select id="iv-item"></select></div>
+      <div class="fg"><label>數量</label><input type="number" id="iv-qty" min="0" step="any" inputmode="decimal" placeholder="例：10"></div>
+      <div class="fg"><label>日期</label><input type="date" id="iv-date"></div>
+      <div class="fg"><label>備註</label><input type="text" id="iv-note" placeholder="選填"></div>
+      <button class="btn btn-primary" id="iv-save-btn" onclick="ivSaveMove()">💾 儲存</button>
+    </div>
+    <div class="card">
+      <div class="card-title">新增耗材品項</div>
+      <div class="fg"><label>品名</label><input type="text" id="iv-new-name" placeholder="例：膠帶"></div>
+      <div class="fg"><label>單位</label><input type="text" id="iv-new-unit" placeholder="例：捲、箱、包"></div>
+      <div class="fg"><label>安全庫存（低於這個數量就提醒補貨）</label><input type="number" id="iv-new-safety" min="0" step="any" inputmode="decimal" placeholder="例：10"></div>
+      <button class="btn btn-outline" onclick="ivAddItem()">➕ 新增品項</button>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">品項修改、刪除請老闆在後台處理。庫存全公司共用一份。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">進出紀錄</div>
+      <div class="area-chips" style="margin-bottom:12px">
+        <button class="chip on" id="iv-m0" onclick="ivSetMonth(0)">本月</button>
+        <button class="chip" id="iv-m1" onclick="ivSetMonth(1)">上個月</button>
+      </div>
+      <div id="iv-list"></div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">所有幹部共用同一份庫存，看得到全部紀錄，但只能刪除自己登錄的。</div>
+    </div>
   </div>
 
   <!-- 支出登錄（幹部） -->
@@ -912,6 +953,7 @@ function showTab(t,el){
   if(t==='harddrop') renderHardDrop();
   if(t==='expense') renderSeniorExpense();
   if(t==='senior-trips') renderSeniorTrips();
+  if(t==='inv') renderInventory();
   if(t==='senior-acc'){ const sec=document.getElementById('senior-account-section'); if(sec) sec.style.display=isSenior()?'block':'none'; loadSeniorAccounts(); }
   if(t==='download') initSeniorExport();
 }
@@ -1018,6 +1060,8 @@ function updateHardDropTab(){
   if(tab) tab.style.display=isSenior()?'':'none';
   const et=document.getElementById('expense-tab');
   if(et) et.style.display=isSenior()?'':'none';
+  const ivt=document.getElementById('inv-tab');
+  if(ivt) ivt.style.display=isSenior()?'':'none';
   const sat=document.getElementById('senior-acc-tab');
   if(sat) sat.style.display=isSenior()?'':'none';
   const stt=document.getElementById('senior-trips-tab');
@@ -1259,6 +1303,97 @@ async function exportAllPDF(){
     setTimeout(()=>{ w.focus(); w.print(); },600);
   } catch(e){ try{w.close();}catch(_){} toast('❌ 連線失敗'); }
   btn.disabled=false; btn.textContent=old; seCount();
+}
+
+/* ===== 幹部：庫存 ===== */
+let ivOffset=0, ivItems=[];
+function ivToggle(){}
+function ivSetMonth(o){
+  ivOffset=o;
+  document.getElementById('iv-m0').classList.toggle('on',o===0);
+  document.getElementById('iv-m1').classList.toggle('on',o===1);
+  renderInventory();
+}
+function ivPick(id,type){
+  document.getElementById('iv-type').value=type; ivToggle();
+  document.getElementById('iv-item').value=id;
+  document.getElementById('iv-qty').focus();
+  document.getElementById('iv-qty').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function renderInventory(){
+  const box=document.getElementById('iv-items'), list=document.getElementById('iv-list');
+  if(!box) return;
+  const dEl=document.getElementById('iv-date');
+  const cur=sxMonthOf(0), prev=sxMonthOf(1);
+  dEl.min=prev.y+'-'+sxPad(prev.m+1)+'-01';
+  dEl.max=cur.y+'-'+sxPad(cur.m+1)+'-'+sxPad(new Date(cur.y,cur.m+1,0).getDate());
+  if(!dEl.value) dEl.value=sxDefaultDate();
+  ivToggle();
+  box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
+  const mo=sxMonthOf(ivOffset);
+  try {
+    const r=await apiCall({action:'invGet', ...hdAuth(), year:mo.y, month:mo.m+1});
+    if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
+    ivItems=r.items||[];
+    const sel=document.getElementById('iv-item'), keep=sel.value;
+    sel.innerHTML=ivItems.map(x=>'<option value="'+sxEsc(x.id)+'">'+sxEsc(x.name)+'（剩 '+x.stock+' '+sxEsc(x.unit)+'）</option>').join('');
+    if(keep) sel.value=keep;
+    document.getElementById('iv-alert').innerHTML=r.lowCount>0?'<div style="background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px;text-align:center">⚠️ 有 '+r.lowCount+' 項耗材庫存不足，該補貨了</div>':'';
+    box.innerHTML=ivItems.length?ivItems.map(x=>{
+      const left=(x.monthsLeft!=null)?'<span style="color:var(--sub)">約可用 '+x.monthsLeft+' 個月</span>':'<span style="color:var(--sub)">近3個月沒領用</span>';
+      return '<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">'+sxEsc(x.name)+(x.low?' <span style="color:#e74c3c;font-size:11px">⚠️ 該補貨</span>':'')+'</div><div style="font-size:20px;font-weight:900;color:'+(x.low?'#e74c3c':'#27ae60')+'">'+x.stock+' <span style="font-size:12px">'+sxEsc(x.unit)+'</span></div></div>'
+       +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:4px 0 6px"><span>安全庫存 '+x.safety+'　本月進 '+x.monthIn+'／用 '+x.monthOut+'</span>'+left+'</div>'
+       +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="margin:0;padding:6px" onclick="ivPick(\''+sxEsc(x.id)+'\',\'領用\')">➖ 領用</button><button class="btn btn-outline" style="margin:0;padding:6px" onclick="ivPick(\''+sxEsc(x.id)+'\',\'進貨\')">➕ 進貨</button></div></div>';
+    }).join(''):'<div class="empty" style="padding:20px">還沒有耗材品項，請先在下方新增</div>';
+    const mv=r.moves||[];
+    list.innerHTML=mv.length?mv.map(m=>{
+      const inn=m.type==='進貨';
+      const dl=parseInt(m.date.substring(5,7))+'/'+parseInt(m.date.substring(8,10));
+      return '<div class="record-card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center"><div class="record-date" style="margin-bottom:0">'+(inn?'➕':'➖')+' '+sxEsc(m.itemName)+'</div><div style="font-weight:800;color:'+(inn?'#27ae60':'var(--pink)')+'">'+(inn?'+':'−')+m.qty+'</div></div>'
+       +'<div style="font-size:11px;color:var(--sub);margin-top:4px">'+dl+' ｜ '+sxEsc(m.type)+' ｜ '+sxEsc(m.by)+(m.note?' ｜ '+sxEsc(m.note):'')+'</div>'
+       +(m.by===currentUser?'<div class="record-actions"><button class="btn btn-danger" onclick="ivDeleteMove(\''+sxEsc(m.id)+'\')">🗑️ 刪除</button></div>':'')+'</div>';
+    }).join(''):'<div class="empty" style="padding:20px">這個月還沒有進出紀錄</div>';
+  } catch(e){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ 連線失敗</div>'; }
+}
+async function ivSaveMove(){
+  const type=document.getElementById('iv-type').value;
+  const itemId=document.getElementById('iv-item').value;
+  const qty=Number(document.getElementById('iv-qty').value);
+  const date=document.getElementById('iv-date').value;
+  const note=document.getElementById('iv-note').value.trim();
+  if(!itemId){ toast('⚠️ 請先新增並選擇品項'); return; }
+  if(!date){ toast('⚠️ 請選擇日期'); return; }
+  if(!(qty>0)){ toast('⚠️ 請輸入數量'); return; }
+  const o={action:'invAddMove', ...hdAuth(), type, itemId, qty, date, note};
+  const btn=document.getElementById('iv-save-btn'); btn.disabled=true; btn.textContent='儲存中...';
+  try {
+    const r=await apiCall(o);
+    if(r.success){
+      toast('✅ 已登錄，目前庫存 '+r.stock);
+      document.getElementById('iv-qty').value=''; document.getElementById('iv-note').value='';
+      ivToggle(); renderInventory();
+    } else toast('❌ '+(r.error||'儲存失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+  btn.disabled=false; btn.textContent='💾 儲存';
+}
+async function ivAddItem(){
+  const itemName=document.getElementById('iv-new-name').value.trim();
+  const unit=document.getElementById('iv-new-unit').value.trim();
+  const safety=document.getElementById('iv-new-safety').value;
+  if(!itemName){ toast('⚠️ 請輸入品名'); return; }
+  try {
+    const r=await apiCall({action:'invAddItem', ...hdAuth(), itemName, unit, safety});
+    if(r.success){ toast('✅ 已新增 '+itemName); ['iv-new-name','iv-new-unit','iv-new-safety'].forEach(id=>document.getElementById(id).value=''); renderInventory(); }
+    else toast('❌ '+(r.error||'新增失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+}
+async function ivDeleteMove(id){
+  if(!confirm('確定刪除這筆進出紀錄？')) return;
+  try {
+    const r=await apiCall({action:'invDeleteMove', ...hdAuth(), id});
+    if(r.success){ toast('🗑️ 已刪除'); renderInventory(); }
+    else toast('❌ '+(r.error||'刪除失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
 }
 
 function sxSetMonth(o){
