@@ -178,6 +178,7 @@
     <div class="tab" onclick="showTab('salary',this)">💰 本月薪資</div>
     <div class="tab" onclick="showTab('download',this)">⬇️ PDF匯出</div>
     <div class="tab" id="senior-cal-tab" style="display:none" onclick="showTab('senior-cal',this)">👥 全員月曆</div>
+    <div class="tab" id="senior-trips-tab" style="display:none" onclick="showTab('senior-trips',this)">📊 全員趟次</div>
     <div class="tab" id="harddrop-tab" style="display:none" onclick="showTab('harddrop',this)">🚧 困下費</div>
     <div class="tab" id="expense-tab" style="display:none" onclick="showTab('expense',this)">💸 支出</div>
   </div>
@@ -326,18 +327,44 @@
     </div>
   </div>
 
+  <!-- 全員趟次（幹部） -->
+  <div class="page" id="page-senior-trips">
+    <div class="card">
+      <div class="card-title">全員趟次概況</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <button class="cal-nav" onclick="stMonth(-1)">‹</button>
+        <div style="flex:1;text-align:center;font-size:15px;font-weight:700" id="st-label"></div>
+        <button class="cal-nav" onclick="stMonth(1)">›</button>
+      </div>
+      <div class="area-chips" style="margin-bottom:10px" id="st-co">
+        <button class="chip on" data-co="" onclick="stCompany('')">全部</button>
+        <button class="chip" data-co="德迅通運股份有限公司" onclick="stCompany('德迅通運股份有限公司')">德迅</button>
+        <button class="chip" data-co="宜岱通運有限公司" onclick="stCompany('宜岱通運有限公司')">宜岱</button>
+      </div>
+      <div id="st-sum"></div>
+    </div>
+    <div id="st-list"></div>
+    <div style="font-size:11px;color:var(--sub);padding:0 4px 12px;line-height:1.6">這裡只顯示趟次與趟次薪資（不含底薪、勞健保、扣款）。平均是「有出勤的司機」的平均趟數。</div>
+  </div>
+
   <!-- 支出登錄（幹部） -->
   <div class="page" id="page-expense">
     <div class="card">
-      <div class="card-title">登錄支出</div>
-      <div class="fg"><label>公司</label>
+      <div class="card-title">登錄支出／零用金收入</div>
+      <div class="fg"><label>類型</label>
+        <select id="sx-kind" onchange="sxToggleKind()">
+          <option value="支出">➖ 支出（花掉的錢）</option>
+          <option value="收入">➕ 收入（零用金撥入）</option>
+        </select>
+      </div>
+      <div class="fg" id="sx-company-fg"><label>公司</label>
         <select id="sx-company">
           <option value="德迅通運股份有限公司">德迅通運</option>
           <option value="宜岱通運有限公司">宜岱通運</option>
         </select>
       </div>
       <div class="fg"><label>日期</label><input type="date" id="sx-date"></div>
-      <div class="fg"><label>分類</label>
+      <div class="fg" id="sx-cat-fg"><label>分類</label>
         <select id="sx-cat" onchange="sxRefreshWords()">
           <option value="車輛費用">🚗 車輛費用</option>
           <option value="規費稅金">📋 規費稅金</option>
@@ -349,8 +376,9 @@
       <div class="fg"><label>金額</label><input type="number" id="sx-amount" min="0" inputmode="numeric" placeholder="例：1500"></div>
       <div class="fg"><label>備註（可填車牌）</label><input type="text" id="sx-note" placeholder="選填"></div>
       <button class="btn btn-primary" id="sx-save-btn" onclick="saveSeniorExpense()">💾 儲存</button>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">只能登錄本月與上個月；明細只顯示你自己登錄的，也只能刪除自己的。</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">只能登錄本月與上個月；明細只顯示你自己登錄的，也只能刪除自己的。零用金是全公司共用一筆，收入會增加、你登錄的支出會減少。</div>
     </div>
+    <div class="card" id="sx-petty-card" style="display:none"></div>
     <div class="card">
       <div class="card-title">我登錄的支出明細</div>
       <div class="area-chips" style="margin-bottom:12px">
@@ -390,6 +418,21 @@
           <input type="month" id="dl-month">
         </div>
       </div>
+    </div>
+    <div class="card" id="senior-export" style="display:none">
+      <div class="card-title">👥 幹部：全員匯出</div>
+      <div class="area-chips" style="margin-bottom:10px" id="se-co">
+        <button class="chip on" data-co="" onclick="seCompany('')">全部</button>
+        <button class="chip" data-co="德迅通運股份有限公司" onclick="seCompany('德迅通運股份有限公司')">德迅</button>
+        <button class="chip" data-co="宜岱通運有限公司" onclick="seCompany('宜岱通運有限公司')">宜岱</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-outline" style="margin:0" onclick="seAll(true)">✅ 一鍵全選</button>
+        <button class="btn btn-outline" style="margin:0" onclick="seAll(false)">清除</button>
+      </div>
+      <div id="se-list" style="max-height:220px;overflow:auto;margin-bottom:10px"></div>
+      <button class="btn btn-dl" id="se-btn" onclick="exportAllPDF()">🖨️ 列印所選司機（每人一頁）</button>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">期間用上面「匯出類型」的設定。每位司機一頁，樣式和個人匯出相同。</div>
     </div>
     <div class="pdf-preview" id="pdf-preview" style="display:none">
       <div class="pdf-preview-title">📄 預覽內容</div>
@@ -598,6 +641,7 @@ function refreshRoleFromCloud() {
       sessionStorage.setItem('poya_role', r.role);
       const tab=document.getElementById('senior-cal-tab');
       if(tab) tab.style.display=isSenior()?'':'none';
+      updateHardDropTab();
       const accSec=document.getElementById('senior-account-section');
       if(accSec) accSec.style.display=isSenior()?'block':'none';
       if(isSenior()) loadSeniorAccounts();
@@ -862,6 +906,8 @@ function showTab(t,el){
   if(t==='senior-cal') renderSeniorCalendar();
   if(t==='harddrop') renderHardDrop();
   if(t==='expense') renderSeniorExpense();
+  if(t==='senior-trips') renderSeniorTrips();
+  if(t==='download') initSeniorExport();
 }
 function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.style.display='block'; setTimeout(()=>el.style.display='none',3000); }
 
@@ -966,6 +1012,8 @@ function updateHardDropTab(){
   if(tab) tab.style.display=isSenior()?'':'none';
   const et=document.getElementById('expense-tab');
   if(et) et.style.display=isSenior()?'':'none';
+  const stt=document.getElementById('senior-trips-tab');
+  if(stt) stt.style.display=isSenior()?'':'none';
 }
 function hardDropPrev(){ hardDropMonth--; if(hardDropMonth<0){hardDropMonth=11;hardDropYear--;} renderHardDrop(); }
 function hardDropNext(){ hardDropMonth++; if(hardDropMonth>11){hardDropMonth=0;hardDropYear++;} renderHardDrop(); }
@@ -1058,6 +1106,152 @@ function sxRefreshWords(){
   (SX_WORDS[cat]||[]).concat(sxServerWords[cat]||[]).forEach(w=>{ if(words.indexOf(w)===-1) words.push(w); });
   document.getElementById('sx-words').innerHTML=words.map(w=>'<option value="'+sxEsc(w)+'">').join('');
 }
+function sxToggleKind(){
+  const inc=document.getElementById('sx-kind').value==='收入';
+  document.getElementById('sx-company-fg').style.display=inc?'none':'';
+  document.getElementById('sx-cat-fg').style.display=inc?'none':'';
+  document.getElementById('sx-desc').placeholder=inc?'例：老闆撥款':'例：油資';
+}
+function sxRenderPetty(pc){
+  const box=document.getElementById('sx-petty-card');
+  if(!box) return;
+  if(!pc||!pc.started){ box.style.display='none'; return; }
+  const m=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('zh-TW');
+  const neg=pc.closing<0;
+  box.style.display='block';
+  box.innerHTML=`<div class="card-title">💰 零用金餘額</div>
+    <div style="text-align:center;font-size:30px;font-weight:900;color:${neg?'#e74c3c':'#27ae60'};margin-bottom:8px">${m(pc.closing)}</div>
+    <div style="font-size:13px;line-height:2">
+      <div style="display:flex;justify-content:space-between"><span>上月結餘</span><b>${m(pc.opening)}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>＋ 本月撥入</span><b style="color:#27ae60">${m(pc.income)}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>－ 本月幹部支出</span><b style="color:#e74c3c">${m(pc.spent)}</b></div>
+    </div>${neg?'<div style="margin-top:8px;background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:10px;padding:8px;font-size:12px;font-weight:700;text-align:center">⚠️ 零用金不夠了</div>':''}`;
+}
+/* ===== 幹部：全員趟次 ===== */
+let stYear=0, stMonth0=0, stCo='';
+function stMonth(d){ stMonth0+=d; if(stMonth0<0){stMonth0=11;stYear--;} if(stMonth0>11){stMonth0=0;stYear++;} renderSeniorTrips(); }
+function stCompany(co){ stCo=co; renderSeniorTrips(); }
+async function renderSeniorTrips(){
+  if(!stYear){ const n=new Date(); stYear=n.getFullYear(); stMonth0=n.getMonth(); }
+  document.getElementById('st-label').textContent=(stYear-1911)+'年'+String(stMonth0+1).padStart(2,'0')+'月';
+  document.querySelectorAll('#st-co .chip').forEach(b=>b.classList.toggle('on',b.dataset.co===stCo));
+  const list=document.getElementById('st-list'), sum=document.getElementById('st-sum');
+  list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>'; sum.innerHTML='';
+  try {
+    const r=await apiCall(Object.assign({action:'seniorGetTripSummary', year:stYear, month:stMonth0+1, company:stCo}, sAuth()));
+    if(!r.success){ list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
+    const arr=r.list||[];
+    if(!arr.length){ list.innerHTML='<div class="empty" style="padding:20px">這個月沒有出勤紀錄</div>'; return; }
+    const money=n=>'$'+Number(n).toLocaleString('zh-TW');
+    sum.innerHTML='<div style="display:flex;justify-content:space-around;text-align:center"><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+r.totalTrips+'</div><div style="font-size:11px;color:var(--sub)">全員總趟數</div></div><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+arr.length+'</div><div style="font-size:11px;color:var(--sub)">出勤人數</div></div><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+r.average+'</div><div style="font-size:11px;color:var(--sub)">平均趟數</div></div></div>';
+    const max=Math.max.apply(null,arr.map(x=>x.trips))||1;
+    list.innerHTML=arr.map(x=>{
+      const diff=Math.round((x.trips-r.average)*10)/10;
+      let tag='<span style="color:var(--sub)">接近平均</span>';
+      if(r.average>0&&x.trips>=r.average*1.2) tag='<span style="color:#e67e22;font-weight:700">偏多 +'+diff+'</span>';
+      else if(r.average>0&&x.trips<=r.average*0.8) tag='<span style="color:#2980b9;font-weight:700">偏少 '+diff+'</span>';
+      const areas=Object.keys(x.areas||{}).filter(k=>x.areas[k]>0).map(k=>k+' '+x.areas[k]).concat(Object.keys(x.factory||{}).filter(k=>x.factory[k]>0).map(k=>'廠提'+k+' '+x.factory[k]));
+      if(x.transfer>0) areas.push('轉倉 '+x.transfer);
+      return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">'+sxEsc(x.name)+(COMPANY_SHORT[x.company]?' <span style="font-size:11px;color:var(--sub);font-weight:600">'+COMPANY_SHORT[x.company]+'</span>':'')+'</div><div style="font-weight:800;color:var(--pink)">'+x.trips+' 趟</div></div>'
+        +'<div style="background:var(--pink-l);border-radius:6px;height:8px;margin:8px 0"><div style="background:var(--pink);height:8px;border-radius:6px;width:'+Math.round(x.trips/max*100)+'%"></div></div>'
+        +'<div style="display:flex;justify-content:space-between;font-size:12px"><span>趟次薪資 <b>'+money(x.tripPay)+'</b></span>'+tag+'</div>'
+        +'<div style="font-size:11px;color:var(--sub);margin-top:4px">'+sxEsc(areas.join('　')||'—')+'</div></div>';
+    }).join('');
+  } catch(e){ list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ 連線失敗</div>'; }
+}
+
+/* ===== 幹部：全員 PDF 匯出 ===== */
+let seRoster=[], seCo='', seChecked={};
+async function initSeniorExport(){
+  const box=document.getElementById('senior-export');
+  if(!box) return;
+  if(!isSenior()){ box.style.display='none'; return; }
+  box.style.display='block';
+  if(seRoster.length){ seRender(); return; }
+  document.getElementById('se-list').innerHTML='<div style="color:var(--sub);padding:10px">🔄 載入名單...</div>';
+  try {
+    const r=await apiCall({action:'getAccounts', password:'__public__'});
+    seRoster=(r.accounts||[]).map(a=>({name:a.name,company:a.company||'德迅通運股份有限公司',role:a.role}));
+  } catch(e){ seRoster=[]; }
+  seRender();
+}
+function seVisible(){ return seRoster.filter(a=>!seCo||a.company===seCo); }
+function seRender(){
+  document.querySelectorAll('#se-co .chip').forEach(b=>b.classList.toggle('on',b.dataset.co===seCo));
+  const v=seVisible();
+  document.getElementById('se-list').innerHTML=v.length?v.map(a=>'<label style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border);font-size:14px"><input type="checkbox" '+(seChecked[a.name]?'checked ':'')+'data-name="'+sxEsc(a.name)+'" onchange="seTick(this)"> '+sxEsc(a.name)+' <span style="font-size:11px;color:var(--sub)">'+(COMPANY_SHORT[a.company]||'')+(a.role==='senior'?' 幹部':'')+'</span></label>').join(''):'<div style="color:var(--sub);padding:10px">沒有名單</div>';
+  seCount();
+}
+function seTick(el){ seChecked[el.dataset.name]=el.checked; seCount(); }
+function seCount(){ const n=seVisible().filter(a=>seChecked[a.name]).length; const b=document.getElementById('se-btn'); if(b) b.textContent='🖨️ 列印所選司機（'+n+' 人，每人一頁）'; }
+function seCompany(co){ seCo=co; seRender(); }
+function seAll(on){ seVisible().forEach(a=>{seChecked[a.name]=on;}); seRender(); }
+
+function seRange(){
+  const type=document.getElementById('export-type').value;
+  if(type==='ten'){
+    const t=getTenRange(parseInt(document.getElementById('dl-ten').value));
+    return {type,start:t.start,end:t.end,startStr:t.startStr,endStr:t.endStr,y:t.start.getFullYear(),m:t.start.getMonth()+1};
+  }
+  const mv=document.getElementById('dl-month').value;
+  if(!mv) return null;
+  const p=mv.split('-').map(Number), pad=n=>String(n).padStart(2,'0');
+  return {type,start:new Date(p[0],p[1]-1,1),end:new Date(p[0],p[1],0),startStr:p[0]+'-'+pad(p[1])+'-01',endStr:p[0]+'-'+pad(p[1])+'-'+pad(new Date(p[0],p[1],0).getDate()),y:p[0],m:p[1]};
+}
+function seSheet(name,recs,R){
+  const rocYear=R.start.getFullYear()-1911, month=String(R.start.getMonth()+1).padStart(2,'0');
+  const totals=calcTotals(recs);
+  const totalTrips=recs.reduce((s,r)=>{let c=0;for(let n=1;n<=ROUTE_COUNT;n++){if(r['r'+n])c++;}if(r.factory&&r.factory!=='無')c++;return s+c;},0);
+  const wd=['日','一','二','三','四','五','六'], pad=n=>String(n).padStart(2,'0');
+  const sp=R.startStr.split('-').map(Number), ep=R.endStr.split('-').map(Number);
+  let cur=new Date(sp[0],sp[1]-1,sp[2]); const endD=new Date(ep[0],ep[1]-1,ep[2]); let rows='';
+  while(cur<=endD){
+    const ds=cur.getFullYear()+'-'+pad(cur.getMonth()+1)+'-'+pad(cur.getDate());
+    const rec=recs.find(r=>r.date===ds); let cells='';
+    for(let n=1;n<=ROUTE_COUNT;n++){
+      let c='';
+      if(rec&&rec['r'+n]){ c=sxEsc(rec['r'+n]); if(rec['a'+n]) c+='（'+sxEsc(rec['a'+n])+'）'; if(rec['c'+n]) c+=' '+sxEsc(rec['c'+n])+'間'; if(rec['t'+n]) c+='<br><span style="font-size:6.5pt;color:#555">['+sxEsc(rec['t'+n])+']</span>'; }
+      cells+='<td>'+c+'</td>';
+    }
+    const fac=rec?sxEsc((rec.factory||'')+(rec.factoryCount?'（'+rec.factoryCount+'間）':'')+(rec.factoryTon?' ['+rec.factoryTon+']':'')):'';
+    rows+='<tr class="'+(cur.getDay()===0?'sunday':'')+'"><td class="center">'+ds.slice(5)+'('+wd[cur.getDay()]+')</td>'+cells+'<td class="center">'+(rec?sxEsc(rec.transfer||''):'')+'</td><td class="center">'+(rec?sxEsc(rec.plate||''):'')+'</td><td class="center">'+fac+'</td></tr>';
+    cur.setDate(cur.getDate()+1);
+  }
+  const th=Array.from({length:ROUTE_COUNT},(_,i)=>'<th>配送趟次'+(i+1)+'<br>（路線區域）</th>').join('');
+  const cw=Math.floor(62/ROUTE_COUNT);
+  const cg='<col style="width:8%">'+Array(ROUTE_COUNT).fill('<col style="width:'+cw+'%">').join('')+'<col style="width:4%"><col style="width:5%"><col style="width:5%">';
+  const period=R.type==='ten'?fmtDate(R.start)+' ～ '+fmtDate(R.end):rocYear+'年'+month+'月';
+  return '<section class="sheet"><div class="title-row"><div class="spacer"></div><div class="title-main">'+rocYear+'年'+month+'月出勤表（寶雅）</div><div class="title-right">運務士　'+sxEsc(name)+'　：<br>期間：'+period+'</div></div>'
+   +'<table><colgroup>'+cg+'</colgroup><thead><tr><th>日期</th>'+th+'<th>轉倉</th><th>車牌號碼</th><th>廠提</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<div class="footer"><div class="footer-row">總趟數：'+totalTrips+' 趟　**　雲林路線：'+totals.area['雲林']+' 趟　**　嘉義路線：'+totals.area['嘉義']+' 趟　**　台南路線：'+totals.area['台南']+' 趟　**　高雄路線：'+totals.area['高雄']+' 趟　廠提: 台南 '+totals.factory['台南']+' 次　台中 '+totals.factory['台中']+' 次</div><div class="footer-row">轉倉：'+totals.totalTransfer+'</div></div></section>';
+}
+async function exportAllPDF(){
+  const names=seVisible().filter(a=>seChecked[a.name]).map(a=>a.name);
+  if(!names.length){ toast('⚠️ 請先勾選司機（或按一鍵全選）'); return; }
+  const R=seRange(); if(!R){ toast('⚠️ 請選擇月份'); return; }
+  const btn=document.getElementById('se-btn'); const old=btn.textContent; btn.disabled=true; btn.textContent='資料準備中...';
+  // 先開視窗（避免被瀏覽器擋住彈出視窗）
+  const w=window.open('','_blank');
+  if(!w){ toast('❌ 請允許彈出視窗'); btn.disabled=false; btn.textContent=old; return; }
+  try {
+    const r=await apiCall(Object.assign({action:'seniorGetAllRecords', year:R.y, month:R.m, company:seCo}, sAuth()));
+    if(!r.success){ w.close(); toast('❌ '+(r.error||'無法載入')); return; }
+    const all=(r.records||[]).map(x=>Object.assign({},x,{date:fixDateFormat(x.date,x.time)}))
+      .filter(x=>x.date>=R.startStr&&x.date<=R.endStr);
+    const sheets=names.map(nm=>seSheet(nm,all.filter(x=>x.name===nm).sort((a,b)=>a.date.localeCompare(b.date)),R)).join('');
+    const html='<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>全員出勤表</title><style>'
+     +'@page{size:A4 landscape;margin:8mm 10mm;}*{box-sizing:border-box;margin:0;padding:0;}body{font-family:"PingFang TC","Microsoft JhengHei",-apple-system,sans-serif;font-size:8.5pt;}'
+     +'.sheet{page-break-after:always;}.sheet:last-child{page-break-after:auto;}.title-row{display:flex;align-items:center;margin-bottom:3mm;}.spacer{flex:0 0 60px;}.title-main{flex:1;text-align:center;font-size:13pt;font-weight:bold;}.title-right{flex:0 0 130px;text-align:right;font-size:7.5pt;line-height:1.6;}'
+     +'table{width:100%;border-collapse:collapse;table-layout:fixed;}th{background:#BDD7EE;font-weight:bold;font-size:7pt;text-align:center;border:1px solid #333;padding:1.5mm 1mm;height:10mm;vertical-align:middle;line-height:1.3;}'
+     +'td{border:1px solid #333;height:12mm;vertical-align:middle;padding:1mm 1.5mm;font-size:7.5pt;}td.center{text-align:center;}tr.sunday td{background:#CCCCCC;}'
+     +'.footer{border:1px solid #333;border-top:none;}.footer-row{padding:1.5mm 3mm;border-bottom:1px solid #333;font-size:7.5pt;min-height:7mm;display:flex;align-items:center;}.footer-row:last-child{border-bottom:none;}'
+     +'</style></head><body>'+sheets+'</body></html>';
+    w.document.write(html); w.document.close();
+    setTimeout(()=>{ w.focus(); w.print(); },600);
+  } catch(e){ try{w.close();}catch(_){} toast('❌ 連線失敗'); }
+  btn.disabled=false; btn.textContent=old; seCount();
+}
+
 function sxSetMonth(o){
   sxOffset=o;
   document.getElementById('sx-m0').classList.toggle('on',o===0);
@@ -1081,17 +1275,19 @@ async function renderSeniorExpense(){
     if(!r.success){ list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     sxServerWords=r.words||{};
     sxRefreshWords();
+    sxRenderPetty(r.petty);
     const items=r.expenses||[];
     if(!items.length){ list.innerHTML='<div class="empty" style="padding:20px">這個月你還沒有登錄支出</div>'; return; }
     list.innerHTML=items.map(x=>{
       const mine=(x.by===currentUser);
       const dl=parseInt(x.date.substring(5,7))+'/'+parseInt(x.date.substring(8,10));
+      const inc=(x.kind==='收入');
       return `<div class="record-card" style="margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <div class="record-date" style="margin-bottom:0">${SX_ICONS[x.category]||'📦'} ${sxEsc(x.description)}</div>
-          <div style="font-weight:800;color:var(--pink)">$${Number(x.amount).toLocaleString('zh-TW')}</div>
+          <div class="record-date" style="margin-bottom:0">${inc?'➕':(SX_ICONS[x.category]||'📦')} ${sxEsc(x.description)}</div>
+          <div style="font-weight:800;color:${inc?'#27ae60':'var(--pink)'}">${inc?'+':'−'}$${Number(x.amount).toLocaleString('zh-TW')}</div>
         </div>
-        <div style="font-size:11px;color:var(--sub);margin-top:4px">${dl} ｜ ${sxEsc(x.category)}${x.note?' ｜ '+sxEsc(x.note):''}${x.company&&COMPANY_SHORT[x.company]?' ｜ '+COMPANY_SHORT[x.company]:''}</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:4px">${dl} ｜ ${inc?'零用金收入':sxEsc(x.category)}${x.note?' ｜ '+sxEsc(x.note):''}${x.company&&COMPANY_SHORT[x.company]?' ｜ '+COMPANY_SHORT[x.company]:''}</div>
         ${mine?`<div class="record-actions"><button class="btn btn-danger" onclick="deleteSeniorExpense('${sxEsc(x.id)}')">🗑️ 刪除</button></div>`:''}
       </div>`;
     }).join('');
@@ -1108,10 +1304,11 @@ async function saveSeniorExpense(){
   if(isNaN(amount)||amount<=0){ toast('⚠️ 請輸入金額'); return; }
   const btn=document.getElementById('sx-save-btn');
   btn.disabled=true; btn.textContent='儲存中...';
+  const kind=document.getElementById('sx-kind').value;
   try {
-    const r=await apiCall({action:'seniorAddExpense', ...hdAuth(), date, category, description, amount, note, company:document.getElementById('sx-company').value});
+    const r=await apiCall({action:'seniorAddExpense', ...hdAuth(), date, category, description, amount, note, company:document.getElementById('sx-company').value, kind});
     if(r.success){
-      toast('✅ 已儲存 '+description+' $'+amount);
+      toast((kind==='收入'?'✅ 已記入零用金收入 ':'✅ 已儲存 ')+description+' $'+amount);
       document.getElementById('sx-desc').value='';
       document.getElementById('sx-amount').value='';
       document.getElementById('sx-note').value='';
@@ -1126,7 +1323,7 @@ async function saveSeniorExpense(){
   btn.disabled=false; btn.textContent='💾 儲存';
 }
 async function deleteSeniorExpense(id){
-  if(!confirm('確定刪除這筆支出？')) return;
+  if(!confirm('確定刪除這筆紀錄？')) return;
   try {
     const r=await apiCall({action:'seniorDeleteExpense', ...hdAuth(), id});
     if(r.success){ toast('🗑️ 已刪除'); renderSeniorExpense(); }
@@ -1142,7 +1339,7 @@ async function renderSeniorCalendar(){
   label.textContent=rocYear+'年'+String(seniorCalMonth+1).padStart(2,'0')+'月';
   grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   try {
-    const result=await apiCall(Object.assign({action:'seniorGetAllRecords'}, sAuth()));
+    const result=await apiCall(Object.assign({action:'seniorGetAllRecords', year:seniorCalYear, month:seniorCalMonth+1}, sAuth()));
     if(!result.success){grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">❌ 無法載入</div>';return;}
     const prefix=String(seniorCalYear)+'-'+String(seniorCalMonth+1).padStart(2,'0');
     const records=(result.records||[])

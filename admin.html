@@ -249,6 +249,7 @@
       </div>
     </div>
     <div id="overview-cards"></div>
+    <div id="overview-petty"></div>
     <div id="overview-charts"></div>
   </div>
 
@@ -278,6 +279,7 @@
       </div>
     </div>
     <div id="expense-total-card"></div>
+    <div id="petty-card"></div>
     <div class="card">
       <div class="card-title">勞保費／健保費（公司負擔）</div>
       <div class="rate-grid">
@@ -288,15 +290,21 @@
       <button class="btn btn-primary" onclick="saveCompanyFeesUI()">💾 儲存（從此月份起生效）</button>
     </div>
     <div class="card">
-      <div class="card-title">新增雜支</div>
-      <div class="fg"><label>公司</label>
+      <div class="card-title">新增雜支／零用金收入</div>
+      <div class="fg"><label>類型</label>
+        <select id="exp-kind" onchange="toggleExpKind()">
+          <option value="支出">➖ 支出（雜支）</option>
+          <option value="收入">➕ 零用金收入（撥入）</option>
+        </select>
+      </div>
+      <div class="fg" id="exp-company-fg"><label>公司</label>
         <select id="exp-company">
           <option value="德迅通運股份有限公司">德迅通運</option>
           <option value="宜岱通運有限公司">宜岱通運</option>
         </select>
       </div>
       <div class="fg"><label>日期</label><input type="date" id="exp-date"></div>
-      <div class="fg"><label>分類</label>
+      <div class="fg" id="exp-cat-fg"><label>分類</label>
         <select id="exp-cat" onchange="refreshExpenseWords()">
           <option value="車輛費用">🚗 車輛費用</option>
           <option value="規費稅金">📋 規費稅金</option>
@@ -312,6 +320,10 @@
     <div class="card">
       <div class="card-title">本月雜支明細</div>
       <div id="expense-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">本月零用金收入（撥入）</div>
+      <div id="petty-income-list"></div>
     </div>
   </div>
 
@@ -972,6 +984,9 @@ async function loadOverview() {
       </div>
       ${neg?'<div style="background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px;text-align:center">⚠️ 本月支出大於收入，虧損 '+fmt$(Math.abs(net))+'</div>':''}`;
 
+    const pcBox = document.getElementById('overview-petty');
+    if(pcBox) pcBox.innerHTML = (exp.petty && exp.petty.started) ? '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px"><span>💰 零用金餘額 <span style="font-size:11px;color:var(--sub)">（不計入淨利）</span></span><b style="color:'+(exp.petty.closing<0?'#e74c3c':'var(--green)')+'">'+(exp.petty.closing<0?'-':'')+fmt$(Math.abs(exp.petty.closing))+'</b></div></div>' : '';
+
     charts.innerHTML = `
       <div class="card">
         <div class="card-title">收入與支出分佈</div>
@@ -1050,6 +1065,7 @@ function renderExpenses() {
         <div style="display:flex;justify-content:space-between;padding:3px 0"><span>🧾 雜支</span><b>${fmt$(misc)}</b></div>
       </div>
     </div>`;
+  renderPetty(r);
   document.getElementById('exp-labor').value = fees.labor || '';
   document.getElementById('exp-health').value = fees.health || '';
   const feeLocked = !adminCompany;
@@ -1081,6 +1097,41 @@ function renderExpenses() {
     </div>`).join('') : '<div class="empty" style="padding:20px">本月尚無雜支</div>';
 }
 
+function pettyHTML(pc, monthLabel){
+  if(!pc || !pc.started) return '<div style="font-size:13px;color:var(--sub);line-height:1.7">尚未開始記錄零用金。把第一筆「零用金收入」登錄進來（例：12/1 收入 3000），就會從那天開始計算。</div>';
+  const neg = pc.closing < 0;
+  return `<div style="text-align:center;margin-bottom:10px"><div style="font-size:12px;color:var(--sub);font-weight:600">目前零用金餘額</div>
+    <div style="font-size:34px;font-weight:900;color:${neg?'#e74c3c':'var(--green)'}">${neg?'-':''}${fmt$(Math.abs(pc.closing))}</div></div>
+    <div style="font-size:13px;line-height:2">
+      <div style="display:flex;justify-content:space-between"><span>上月結餘</span><b>${pc.opening<0?'-':''}${fmt$(Math.abs(pc.opening))}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>＋ 本月撥入</span><b style="color:var(--green)">${fmt$(pc.income)}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>－ 本月幹部支出</span><b style="color:#e74c3c">${fmt$(pc.spent)}</b></div>
+    </div>
+    ${neg?'<div style="margin-top:8px;background:#fde8e8;border:1.5px solid #e74c3c;color:#c0392b;border-radius:10px;padding:8px;font-size:12px;font-weight:700;text-align:center">⚠️ 零用金不夠了，已經花超過撥入的錢</div>':''}
+    <div style="margin-top:8px;font-size:11px;color:var(--sub);line-height:1.6">全公司共用一筆，每月累計，不計入淨利。只有「幹部登錄的支出」會從零用金扣；老闆自己登錄的雜支不扣。從 ${escHtml(pc.startDate)} 開始計算。</div>`;
+}
+function renderPetty(r){
+  document.getElementById('petty-card').innerHTML = '<div class="card"><div class="card-title">💰 零用金</div>'+pettyHTML(r.petty)+'</div>';
+  const inc = r.pettyIncome||[];
+  document.getElementById('petty-income-list').innerHTML = inc.length ? inc.map(x=>`
+    <div class="deduction-item" style="border-color:var(--border);border-left-color:var(--green)">
+      <div class="deduction-info">
+        <div class="name">➕ ${escHtml(x.description)}</div>
+        <div class="reason">${fmtDate(x.date)}${x.note?' ｜ '+escHtml(x.note):''}${x.by?' ｜ 登錄：'+escHtml(x.by):''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="deduction-amount" style="color:var(--green)">+${fmt$(x.amount)}</div>
+        <button class="btn-sm btn-sm-del" onclick="removeExpense('${escHtml(x.id)}')">🗑️</button>
+      </div>
+    </div>`).join('') : '<div class="empty" style="padding:20px">本月沒有零用金收入</div>';
+}
+function toggleExpKind(){
+  const inc = document.getElementById('exp-kind').value==='收入';
+  document.getElementById('exp-company-fg').style.display = inc?'none':'';
+  document.getElementById('exp-cat-fg').style.display = inc?'none':'';
+  document.getElementById('exp-desc').placeholder = inc?'例：老闆撥款':'例：油資';
+}
+
 async function saveCompanyFeesUI() {
   if(!adminCompany){ toast('⚠️ 請先在上方選擇公司（德迅或宜岱）'); return; }
   const labor = parseInt(document.getElementById('exp-labor').value||0);
@@ -1104,9 +1155,10 @@ async function addExpenseEntry() {
   if(isNaN(amount)||amount<=0){ toast('⚠️ 請輸入金額'); return; }
   try {
     const company = document.getElementById('exp-company').value;
-    const r = await apiCall({action:'addExpense', password:adminPw, date, category, description, amount, note, company});
+    const kind = document.getElementById('exp-kind').value;
+    const r = await apiCall({action:'addExpense', password:adminPw, date, category, description, amount, note, company, kind});
     if(r.success){
-      toast('✅ 已新增 '+description+' '+fmt$(amount));
+      toast((kind==='收入'?'✅ 已撥入零用金 ':'✅ 已新增 ')+description+' '+fmt$(amount));
       document.getElementById('exp-desc').value='';
       document.getElementById('exp-amount').value='';
       document.getElementById('exp-note').value='';
