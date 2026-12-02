@@ -147,6 +147,11 @@
   .ov-stat .stat-box { min-width:0; padding:12px 4px; }
   .ov-stat .stat-num { font-size:clamp(12px,4.2vw,17px); white-space:nowrap; }
   @media (max-width:520px) { .ov-grid { grid-template-columns:minmax(0,1fr); gap:20px; } }
+  .company-bar { display:flex; align-items:center; gap:8px; padding:10px 16px; background:var(--pink-ll); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .company-bar .cb-label { font-size:12px; font-weight:700; color:var(--sub); }
+  .company-chip { padding:6px 14px; border:1.5px solid var(--border); border-radius:20px; font-size:13px; font-weight:700; background:white; color:var(--sub); cursor:pointer; }
+  .company-chip.on { background:var(--pink); border-color:var(--pink); color:white; }
+  .co-tag { display:inline-block; font-size:10px; font-weight:700; padding:1px 7px; border-radius:10px; background:#eef2ff; color:#4a5fc1; margin-left:4px; vertical-align:middle; }
   .cl-chk { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:14px; }
   .cl-chk input { width:auto; margin:0; }
   .cl-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--pink-l); font-size:14px; }
@@ -185,6 +190,12 @@
   </header>
   <div class="tabs" id="main-tabs">
     <!-- 動態根據角色顯示 -->
+  </div>
+  <div class="company-bar" id="company-bar">
+    <span class="cb-label">🏢 公司</span>
+    <button class="company-chip on" data-co="" onclick="setAdminCompany('')">全部</button>
+    <button class="company-chip" data-co="德迅通運股份有限公司" onclick="setAdminCompany(this.dataset.co)">德迅通運</button>
+    <button class="company-chip" data-co="宜岱通運有限公司" onclick="setAdminCompany(this.dataset.co)">宜岱通運</button>
   </div>
 
   <!-- 資料清理 -->
@@ -278,6 +289,12 @@
     </div>
     <div class="card">
       <div class="card-title">新增雜支</div>
+      <div class="fg"><label>公司</label>
+        <select id="exp-company">
+          <option value="德迅通運股份有限公司">德迅通運</option>
+          <option value="宜岱通運有限公司">宜岱通運</option>
+        </select>
+      </div>
       <div class="fg"><label>日期</label><input type="date" id="exp-date"></div>
       <div class="fg"><label>分類</label>
         <select id="exp-cat" onchange="refreshExpenseWords()">
@@ -429,6 +446,12 @@
     <input type="hidden" id="modal-old-name">
     <div class="fg"><label>姓名</label><input type="text" id="modal-name" placeholder="請輸入姓名"></div>
     <div class="fg"><label>密碼（4~6碼）</label><input type="password" id="modal-pw" placeholder="請輸入密碼" maxlength="6"></div>
+    <div class="fg"><label>所屬公司</label>
+      <select id="modal-company">
+        <option value="德迅通運股份有限公司">德迅通運股份有限公司</option>
+        <option value="宜岱通運有限公司">宜岱通運有限公司</option>
+      </select>
+    </div>
     <div class="fg"><label>角色</label>
       <select id="modal-role">
         <option value="driver">司機</option>
@@ -514,7 +537,7 @@ async function loadAccountsFromCloud() {
   const result = await apiCall({action:'getAccounts', password:adminPw});
   if (result.success) {
     accountsCache = {};
-    result.accounts.forEach(a => { accountsCache[a.name] = {pw:a.pw, role:a.role}; });
+    result.accounts.forEach(a => { accountsCache[a.name] = {pw:a.pw, role:a.role, company:a.company}; });
     return accountsCache;
   }
   return {};
@@ -523,7 +546,7 @@ async function loadAccountsFromCloud() {
 function getAccounts() {
   if (accountsCache) return accountsCache;
   // fallback 到 localStorage
-  return JSON.parse(localStorage.getItem('poya_accounts') || JSON.stringify({'李憶擇':{pw:'1116',role:'driver'},'梁世昌':{pw:'5888',role:'driver'},'劉哲維':{pw:'5566',role:'driver'},'陳勇德':{pw:'1122',role:'driver'},'王晴益':{pw:'0000',role:'driver'}}));
+  return {};
 }
 
 function getDriverNames() { return Object.keys(getAccounts()); }
@@ -563,8 +586,8 @@ async function loadRevenue() {
   document.getElementById('revenue-detail-cards').innerHTML='';
   try {
     const [result, allResult] = await Promise.all([
-      apiCall({action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1}),
-      apiCall({action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1})
+      apiCall({action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany}),
+      apiCall({action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany})
     ]);
     if(result.error){ document.getElementById('revenue-total-card').innerHTML=`<div class="empty">❌ ${result.error}</div>`; return; }
     const s = result.summary;
@@ -826,6 +849,34 @@ function drawPieChart(data, colors, labels, total) {
   });
 }
 
+// ===== 公司切換 =====
+const ADMIN_COMPANIES = {'德迅通運股份有限公司':'德迅', '宜岱通運有限公司':'宜岱'};
+const COMPANY_TABS = ['overview','revenue','expense','salary','calendar'];
+let adminCompany = '';
+let currentTab = 'overview';
+try { const sc = localStorage.getItem('poya_admin_company'); if (sc && ADMIN_COMPANIES[sc]) adminCompany = sc; } catch(e) {}
+function companyShort(c) { return ADMIN_COMPANIES[c] || ''; }
+function applyCompanyUI() {
+  document.querySelectorAll('.company-chip').forEach(b => b.classList.toggle('on', b.dataset.co === adminCompany));
+  const bar = document.getElementById('company-bar');
+  if (bar) bar.style.display = COMPANY_TABS.indexOf(currentTab) !== -1 ? 'flex' : 'none';
+  const sel = document.getElementById('exp-company');
+  if (sel && adminCompany) sel.value = adminCompany;
+}
+function setAdminCompany(c) {
+  adminCompany = c || '';
+  try { localStorage.setItem('poya_admin_company', adminCompany); } catch(e) {}
+  applyCompanyUI();
+  reloadActiveTab();
+}
+function reloadActiveTab() {
+  if (currentTab === 'overview') loadOverview();
+  else if (currentTab === 'revenue') loadRevenue();
+  else if (currentTab === 'expense') loadExpenses();
+  else if (currentTab === 'salary') loadSalary();
+  else if (currentTab === 'calendar') renderCalendar();
+}
+
 // ===== 收支概況 =====
 let overviewYear, overviewMonth;
 const EXPENSE_COLORS = {'司機薪資':'#E8317A','勞保費':'#4A90D9','健保費':'#5CB85C','車輛費用':'#F47920','規費稅金':'#9B59B6','總務雜支':'#17A2B8','其他':'#95A5A6'};
@@ -886,8 +937,8 @@ async function loadOverview() {
   charts.innerHTML = '';
   try {
     const [rev, exp] = await Promise.all([
-      apiCall({action:'getFreightSummary', password:adminPw, year:overviewYear, month:overviewMonth+1}),
-      apiCall({action:'getExpenses', password:adminPw, year:overviewYear, month:overviewMonth+1})
+      apiCall({action:'getFreightSummary', password:adminPw, year:overviewYear, month:overviewMonth+1, company:adminCompany}),
+      apiCall({action:'getExpenses', password:adminPw, year:overviewYear, month:overviewMonth+1, company:adminCompany})
     ]);
     if(rev.error || exp.error){ cards.innerHTML = '<div class="empty">❌ '+escHtml(rev.error||exp.error)+'</div>'; return; }
     const s = rev.summary || {};
@@ -971,7 +1022,7 @@ async function loadExpenses() {
   const dayNum = sameMonth ? now.getDate() : 1;
   dEl.value = expenseYear+'-'+String(expenseMonth+1).padStart(2,'0')+'-'+String(dayNum).padStart(2,'0');
   try {
-    const r = await apiCall({action:'getExpenses', password:adminPw, year:expenseYear, month:expenseMonth+1});
+    const r = await apiCall({action:'getExpenses', password:adminPw, year:expenseYear, month:expenseMonth+1, company:adminCompany});
     if(r.error){ box.innerHTML = '<div class="empty">❌ '+escHtml(r.error)+'</div>'; return; }
     expenseCache = r;
     renderExpenses();
@@ -1001,8 +1052,15 @@ function renderExpenses() {
     </div>`;
   document.getElementById('exp-labor').value = fees.labor || '';
   document.getElementById('exp-health').value = fees.health || '';
+  const feeLocked = !adminCompany;
+  document.getElementById('exp-labor').disabled = feeLocked;
+  document.getElementById('exp-health').disabled = feeLocked;
+  const feeBtn = document.querySelector('#page-expense button[onclick="saveCompanyFeesUI()"]');
+  if (feeBtn) feeBtn.disabled = feeLocked;
   let note = '';
-  if(fees.effectiveFrom){
+  if(feeLocked){
+    note = '目前顯示「兩家公司合計」。要修改勞保、健保，請先在上方選擇公司（德迅或宜岱）。';
+  } else if(fees.effectiveFrom){
     const p = fees.effectiveFrom.split('-');
     note = '目前金額從 '+(parseInt(p[0])-1911)+'年'+parseInt(p[1])+'月 起生效。改了只影響「所選月份以後」，之前的月份不變。';
   } else {
@@ -1014,7 +1072,7 @@ function renderExpenses() {
     <div class="deduction-item" style="border-color:var(--border);border-left-color:var(--pink)">
       <div class="deduction-info">
         <div class="name">${EXPENSE_ICONS[x.category]||'📦'} ${escHtml(x.description)}</div>
-        <div class="reason">${fmtDate(x.date)} ｜ ${escHtml(x.category)}${x.note?' ｜ '+escHtml(x.note):''}${x.by?' ｜ 登錄：'+escHtml(x.by):''}</div>
+        <div class="reason">${fmtDate(x.date)} ｜ ${escHtml(x.category)}${x.note?' ｜ '+escHtml(x.note):''}${x.by?' ｜ 登錄：'+escHtml(x.by):''}${!adminCompany&&x.company?'<span class="co-tag">'+escHtml(companyShort(x.company))+'</span>':''}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
         <div class="deduction-amount" style="color:var(--pink)">${fmt$(x.amount)}</div>
@@ -1024,11 +1082,12 @@ function renderExpenses() {
 }
 
 async function saveCompanyFeesUI() {
+  if(!adminCompany){ toast('⚠️ 請先在上方選擇公司（德迅或宜岱）'); return; }
   const labor = parseInt(document.getElementById('exp-labor').value||0);
   const health = parseInt(document.getElementById('exp-health').value||0);
   if(isNaN(labor)||labor<0||isNaN(health)||health<0){ toast('⚠️ 金額不正確'); return; }
   try {
-    const r = await apiCall({action:'saveCompanyFees', password:adminPw, year:expenseYear, month:expenseMonth+1, labor, health});
+    const r = await apiCall({action:'saveCompanyFees', password:adminPw, year:expenseYear, month:expenseMonth+1, labor, health, company:adminCompany});
     if(r.success){ toast('✅ 已儲存，從 '+(expenseYear-1911)+'年'+(expenseMonth+1)+'月起生效'); loadExpenses(); }
     else toast('❌ '+(r.error||'儲存失敗'));
   } catch(e){ toast('❌ 連線失敗'); }
@@ -1044,7 +1103,8 @@ async function addExpenseEntry() {
   if(!description){ toast('⚠️ 請輸入說明'); return; }
   if(isNaN(amount)||amount<=0){ toast('⚠️ 請輸入金額'); return; }
   try {
-    const r = await apiCall({action:'addExpense', password:adminPw, date, category, description, amount, note});
+    const company = document.getElementById('exp-company').value;
+    const r = await apiCall({action:'addExpense', password:adminPw, date, category, description, amount, note, company});
     if(r.success){
       toast('✅ 已新增 '+description+' '+fmt$(amount));
       document.getElementById('exp-desc').value='';
@@ -1238,6 +1298,7 @@ async function adminLogin() {
   document.getElementById('app-screen').style.display='block';
   document.getElementById('role-badge').textContent = '管理員';
   buildTabs();
+  currentTab = 'overview'; applyCompanyUI();
   await loadAccountsFromCloud();
   renderAccounts();
   populateDriverSelects();
@@ -1274,6 +1335,7 @@ function showTab(t,el) {
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('on'));
   document.getElementById('page-'+t).classList.add('on'); el.classList.add('on');
+  currentTab = t; applyCompanyUI();
   if(t==='overview') loadOverview();
   if(t==='revenue') loadRevenue();
   if(t==='expense') loadExpenses();
@@ -1353,16 +1415,17 @@ function renderAccounts() {
     const role=typeof info==='object'?info.role:'driver';
     const roleLabel=role==='senior'?'幹部':'司機';
     const roleCls=role==='senior'?'role-senior':'role-driver';
+    const coId=(typeof info==='object'&&info.company)?info.company:'德迅通運股份有限公司';
     return `<div class="account-item">
       <div class="account-info">
         <div class="account-avatar">${escHtml(String(name||'')[0]||'')}</div>
         <div>
-          <div class="account-name">${escHtml(name)} <span class="driver-role-badge ${roleCls}">${roleLabel}</span></div>
+          <div class="account-name">${escHtml(name)} <span class="driver-role-badge ${roleCls}">${roleLabel}</span><span class="co-tag">${escHtml(companyShort(coId))}</span></div>
           <div class="account-detail">密碼：${'●'.repeat(pw.length)} ｜ 角色：${role==='senior'?'🔵 幹部':'⚪ 司機'}</div>
         </div>
       </div>
       <div class="account-actions">
-        <button class="btn-sm btn-sm-edit" data-name="${escHtml(name)}" data-pw="${escHtml(pw)}" data-role="${escHtml(role)}" onclick="openEditModal(this.dataset.name,this.dataset.pw,this.dataset.role)">✏️ 修改</button>
+        <button class="btn-sm btn-sm-edit" data-name="${escHtml(name)}" data-pw="${escHtml(pw)}" data-role="${escHtml(role)}" data-company="${escHtml(coId)}" onclick="openEditModal(this.dataset.name,this.dataset.pw,this.dataset.role,this.dataset.company)">✏️ 修改</button>
         <button class="btn-sm btn-sm-del" data-name="${escHtml(name)}" onclick="deleteAccount(this.dataset.name)">🗑️ 刪除</button>
       </div>
     </div>`;
@@ -1385,15 +1448,17 @@ function openAddModal() {
   document.getElementById('modal-name').value='';
   document.getElementById('modal-pw').value='';
   document.getElementById('modal-role').value='driver';
+  document.getElementById('modal-company').value=adminCompany||'德迅通運股份有限公司';
   document.getElementById('account-modal').classList.add('show');
 }
-function openEditModal(name,pw,role) {
+function openEditModal(name,pw,role,company) {
   document.getElementById('modal-title').textContent='✏️ 修改帳號';
   document.getElementById('modal-mode').value='edit';
   document.getElementById('modal-old-name').value=name;
   document.getElementById('modal-name').value=name;
   document.getElementById('modal-pw').value=pw;
   document.getElementById('modal-role').value=role||'driver';
+  document.getElementById('modal-company').value=company||'德迅通運股份有限公司';
   document.getElementById('account-modal').classList.add('show');
 }
 async function saveAccount() {
@@ -1402,19 +1467,20 @@ async function saveAccount() {
   const name=document.getElementById('modal-name').value.trim();
   const pw=document.getElementById('modal-pw').value.trim();
   const role=document.getElementById('modal-role').value;
+  const company=document.getElementById('modal-company').value;
   if(!name){toast('⚠️ 請輸入姓名');return;}
   if(!pw||pw.length<4){toast('⚠️ 密碼至少4碼');return;}
   try {
     const result = await apiCall({
       action:'saveAccount', password:adminPw,
       oldName: mode==='edit'?oldName:null,
-      name, pw, role
+      name, pw, role, company
     });
     if(!result.success){toast('❌ '+(result.error||'儲存失敗'));return;}
     // 更新本地快取
     if(accountsCache) {
       if(mode==='edit'&&oldName!==name) delete accountsCache[oldName];
-      accountsCache[name]={pw,role};
+      accountsCache[name]={pw,role,company};
     }
     closeModal('account-modal');
     renderAccounts();
@@ -1445,7 +1511,7 @@ async function loadSalary() {
   document.getElementById('salary-content').innerHTML='<div class="loading">🔄 載入中...</div>';
   document.getElementById('salary-stats').innerHTML='';
   try {
-    const result=await apiCall({action:'getSummary',password:adminPw,year:salaryYear,month:salaryMonth+1});
+    const result=await apiCall({action:'getSummary',password:adminPw,year:salaryYear,month:salaryMonth+1,company:adminCompany});
     if(result.error){document.getElementById('salary-content').innerHTML=`<div class="empty">❌ ${result.error}</div>`;return;}
     if(result.summary) result.summary.forEach(d=>{if(d.records)d.records=fixRecordsDates(d.records);});
     summaryCache=result.summary;
@@ -1533,7 +1599,7 @@ async function renderCalendar() {
   grid.innerHTML='<div class="loading" style="grid-column:span 7">🔄 載入中...</div>';
   document.getElementById('cal-summary').innerHTML='';
   try {
-    const result=await apiCall({action:'getAllRecords',password:adminPw,year:calYear,month:calMonth+1});
+    const result=await apiCall({action:'getAllRecords',password:adminPw,year:calYear,month:calMonth+1,company:adminCompany});
     if(result.error){grid.innerHTML='<div class="empty" style="grid-column:span 7">❌ '+result.error+'</div>';return;}
     if(result.records) result.records=fixRecordsDates(result.records);
 

@@ -285,7 +285,13 @@
     <div class="card" id="senior-account-section" style="display:none">
       <div class="card-title">帳號管理</div>
       <div id="senior-account-list"></div>
-      <button class="btn btn-primary" style="margin-top:12px" onclick="openSeniorAddModal()">➕ 新增運務士</button>
+      <div class="fg" style="margin-top:12px"><label>新增運務士所屬公司</label>
+        <select id="senior-add-company">
+          <option value="德迅通運股份有限公司">德迅通運</option>
+          <option value="宜岱通運有限公司">宜岱通運</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="margin-top:4px" onclick="openSeniorAddModal()">➕ 新增運務士</button>
     </div>
   </div>
 
@@ -293,6 +299,12 @@
   <div class="page" id="page-harddrop">
     <div class="card">
       <div class="card-title">登記困下費</div>
+      <div class="fg"><label>公司</label>
+        <select id="hd-company" onchange="renderHardDrop()">
+          <option value="德迅通運股份有限公司">德迅通運</option>
+          <option value="宜岱通運有限公司">宜岱通運</option>
+        </select>
+      </div>
       <div class="fg"><label>日期</label><input type="date" id="hd-date"></div>
       <div class="fg"><label>需加收困下費的據點共幾站</label><input type="number" id="hd-stations" min="0" inputmode="numeric" placeholder="例：3"></div>
       <button class="btn btn-primary" id="hd-save-btn" onclick="saveHardDropEntry()">💾 儲存</button>
@@ -318,6 +330,12 @@
   <div class="page" id="page-expense">
     <div class="card">
       <div class="card-title">登錄支出</div>
+      <div class="fg"><label>公司</label>
+        <select id="sx-company">
+          <option value="德迅通運股份有限公司">德迅通運</option>
+          <option value="宜岱通運有限公司">宜岱通運</option>
+        </select>
+      </div>
       <div class="fg"><label>日期</label><input type="date" id="sx-date"></div>
       <div class="fg"><label>分類</label>
         <select id="sx-cat" onchange="sxRefreshWords()">
@@ -485,6 +503,19 @@ async function loadDriverList() {
   }
 }
 
+// 公司別：司機登入時由後端回傳，幹部登錄支出／困下費時可跨公司選擇
+const COMPANY_SHORT = {'德迅通運股份有限公司':'德迅', '宜岱通運有限公司':'宜岱'};
+function myCompany(){
+  const c = sessionStorage.getItem('poya_company') || '';
+  return COMPANY_SHORT[c] ? c : '德迅通運股份有限公司';
+}
+function setCompanySelects(){
+  ['hd-company','sx-company','senior-add-company'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && !el.dataset.init){ el.value=myCompany(); el.dataset.init='1'; }
+  });
+}
+
 // 司機動作：後端會驗證姓名＋密碼，這裡自動帶上登入時的密碼
 const DRIVER_AUTH_ACTIONS = ['submit','getMyRecords','update','delete','getMyDeductions'];
 async function apiCall(data) {
@@ -558,6 +589,10 @@ function saveRecords(r){
 // 背景向雲端確認角色（例如被升為幹部），有變動才更新畫面
 function refreshRoleFromCloud() {
   apiCall({action:'login', name:currentUser, pw:sessionStorage.getItem('poya_pw')||''}).then(r=>{
+    if(r && r.success && r.company){
+      sessionStorage.setItem('poya_company', r.company);
+      ['hd-company','sx-company','senior-add-company'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.value=r.company; el.dataset.init='1'; } });
+    }
     if(r && r.success && r.role && r.role !== currentUserRole){
       currentUserRole = r.role;
       sessionStorage.setItem('poya_role', r.role);
@@ -750,6 +785,7 @@ window.onload = ()=>{
 
 function showLogin(){ document.getElementById('login-screen').style.display='flex'; document.getElementById('app-screen').style.display='none'; }
 function showApp(){
+  setCompanySelects();
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-screen').style.display='block';
   document.getElementById('user-badge').textContent=currentUser;
@@ -789,6 +825,7 @@ function doLogin(){
       sessionStorage.setItem('poya_user',result.name);
       sessionStorage.setItem('poya_role',result.role||'driver');
       sessionStorage.setItem('poya_pw',pw);
+      sessionStorage.setItem('poya_company',result.company||'');
       showApp();
     } else {
       err.textContent=(result.error&&String(result.error).indexOf('嘗試次數')!==-1)?'⚠️ 嘗試次數過多，請 10 分鐘後再試':'❌ 密碼錯誤，請重新輸入';
@@ -813,7 +850,7 @@ function doLogin(){
     if(btn){btn.textContent='🔑 登入';btn.disabled=false;}
   });
 }
-function doLogout(){ currentUser=null; sessionStorage.removeItem('poya_user'); try{localStorage.removeItem('poya_settings_cache');}catch(e){} document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
+function doLogout(){ currentUser=null; sessionStorage.removeItem('poya_user'); try{localStorage.removeItem('poya_settings_cache');}catch(e){} sessionStorage.removeItem('poya_company'); ['hd-company','sx-company','senior-add-company'].forEach(function(id){const el=document.getElementById(id); if(el) delete el.dataset.init;}); document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
 
 function showTab(t,el){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
@@ -941,7 +978,7 @@ async function renderHardDrop(){
   label.textContent=(hardDropYear-1911)+'年'+String(hardDropMonth+1).padStart(2,'0')+'月';
   grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   try {
-    const result=await apiCall({action:'getHardDrops', ...hdAuth(), year:hardDropYear, month:hardDropMonth+1});
+    const result=await apiCall({action:'getHardDrops', ...hdAuth(), year:hardDropYear, month:hardDropMonth+1, company:document.getElementById('hd-company').value});
     if(!result.success){ grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">❌ '+(result.error||'無法載入')+'</div>'; return; }
     const map={}; let days=0, total=0;
     (result.list||[]).forEach(x=>{ map[x.date]=x.stations; days++; total+=x.stations; });
@@ -981,7 +1018,7 @@ async function saveHardDropEntry(){
   const btn=document.getElementById('hd-save-btn');
   btn.disabled=true; btn.textContent='儲存中...';
   try {
-    const r=await apiCall({action:'saveHardDrop', ...hdAuth(), date, stations});
+    const r=await apiCall({action:'saveHardDrop', ...hdAuth(), date, stations, company:document.getElementById('hd-company').value});
     if(r.success){
       toast(stations===0?'🗑️ 已取消當天登記':'✅ 已儲存 '+date+'：'+stations+'站');
       document.getElementById('hd-stations').value='';
@@ -1054,7 +1091,7 @@ async function renderSeniorExpense(){
           <div class="record-date" style="margin-bottom:0">${SX_ICONS[x.category]||'📦'} ${sxEsc(x.description)}</div>
           <div style="font-weight:800;color:var(--pink)">$${Number(x.amount).toLocaleString('zh-TW')}</div>
         </div>
-        <div style="font-size:11px;color:var(--sub);margin-top:4px">${dl} ｜ ${sxEsc(x.category)}${x.note?' ｜ '+sxEsc(x.note):''}</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:4px">${dl} ｜ ${sxEsc(x.category)}${x.note?' ｜ '+sxEsc(x.note):''}${x.company&&COMPANY_SHORT[x.company]?' ｜ '+COMPANY_SHORT[x.company]:''}</div>
         ${mine?`<div class="record-actions"><button class="btn btn-danger" onclick="deleteSeniorExpense('${sxEsc(x.id)}')">🗑️ 刪除</button></div>`:''}
       </div>`;
     }).join('');
@@ -1072,7 +1109,7 @@ async function saveSeniorExpense(){
   const btn=document.getElementById('sx-save-btn');
   btn.disabled=true; btn.textContent='儲存中...';
   try {
-    const r=await apiCall({action:'seniorAddExpense', ...hdAuth(), date, category, description, amount, note});
+    const r=await apiCall({action:'seniorAddExpense', ...hdAuth(), date, category, description, amount, note, company:document.getElementById('sx-company').value});
     if(r.success){
       toast('✅ 已儲存 '+description+' $'+amount);
       document.getElementById('sx-desc').value='';
@@ -1682,7 +1719,7 @@ function openSeniorAddModal(){
   if(!name || !name.trim()) return;
   const pw = prompt('請輸入密碼（4~6碼）：');
   if(!pw || pw.length < 4){ alert('密碼至少4碼'); return; }
-  apiCall(Object.assign({action:'seniorSaveAccount', name:name.trim(), pw}, sAuth()))
+  apiCall(Object.assign({action:'seniorSaveAccount', name:name.trim(), pw, company:document.getElementById('senior-add-company').value}, sAuth()))
     .then(r=>{ if(r.success){ toast('✅ 已新增 '+name); loadSeniorAccounts(); loadDriverList(); } else { toast('❌ '+r.error); } })
     .catch(()=>toast('❌ 連線失敗'));
 }
