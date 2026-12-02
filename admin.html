@@ -398,11 +398,11 @@
       <button class="btn btn-orange" style="margin-top:12px" onclick="openDeductModal()">➕ 新增扣款</button>
     </div>
 
-    <!-- 健保設定 -->
+    <!-- 勞健保設定 -->
     <div class="card">
-      <div class="card-title">健保自付額設定</div>
+      <div class="card-title">勞健保自付額設定（填正數，例如 1701，系統會自動從薪資扣除）</div>
       <div class="rate-grid" id="health-grid"></div>
-      <button class="btn btn-primary" style="margin-top:12px" onclick="saveHealthSettings()">💾 儲存健保設定</button>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="saveHealthSettings()">💾 儲存勞健保設定</button>
     </div>
 
     <!-- 底薪設定 -->
@@ -564,7 +564,7 @@ async function loadRevenue() {
   try {
     const [result, allResult] = await Promise.all([
       apiCall({action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1}),
-      apiCall({action:'getAllRecords', password:adminPw})
+      apiCall({action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1})
     ]);
     if(result.error){ document.getElementById('revenue-total-card').innerHTML=`<div class="empty">❌ ${result.error}</div>`; return; }
     const s = result.summary;
@@ -1231,6 +1231,7 @@ async function adminLogin() {
     if (!v || !v.success) { err.style.display='block'; return; }
   } catch(e) { err.style.display='block'; return; }
   adminPw = pw;
+  clearApiCache();
   err.style.display='none';
   currentRole = 'admin';
   document.getElementById('login-screen').style.display='none';
@@ -1262,6 +1263,7 @@ function buildTabs() {
 }
 
 function adminLogout() {
+  clearApiCache();
   currentRole='';
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('app-screen').style.display='none';
@@ -1307,9 +1309,25 @@ function fixRecordsDates(records) { return (records||[]).map(r=>({...r,date:fixD
 function cleanDate(dateStr) { const m=String(dateStr||'').match(/^(\d{4}-\d{2}-\d{2})/); return m?m[1]:String(dateStr||''); }
 function fmtDate(dateStr) { const m=String(dateStr||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?parseInt(m[2])+'/'+parseInt(m[3]):String(dateStr||''); }
 
+// 較慢的「查詢」結果暫存 60 秒：切換月份、切回頁籤時不用重打；任何寫入動作（新增、修改、刪除…）都會清空暫存
+const CACHEABLE_ACTIONS = ['getFreightSummary','getExpenses','getSummary','getAllRecords'];
+const API_CACHE_TTL = 60000;
+const apiCache = {};
+function clearApiCache() { for (const k in apiCache) delete apiCache[k]; }
 async function apiCall(data) {
+  const cacheable = CACHEABLE_ACTIONS.indexOf(data.action) !== -1;
+  let key = null;
+  if (cacheable) {
+    key = JSON.stringify(data);
+    const hit = apiCache[key];
+    if (hit && Date.now() - hit.t < API_CACHE_TTL) return JSON.parse(hit.v);
+  } else {
+    clearApiCache();
+  }
   const res=await fetch(API_URL,{method:'POST',body:JSON.stringify(data)});
-  return await res.json();
+  const json = await res.json();
+  if (cacheable && json && json.success && !json.error) apiCache[key] = { t: Date.now(), v: JSON.stringify(json) };
+  return json;
 }
 
 // 密碼管理
@@ -1471,7 +1489,7 @@ function renderSalaryCards(summary) {
     const facRows=Object.entries(d.factory||{}).filter(([k,v])=>v>0).map(([k,v])=>`
       <div class="driver-row"><span class="lbl">廠提${k}</span><span class="val">${v}趟 = ${fmt$(v*(parseInt(currentSettings['rate_廠提'+k])||0))}</span></div>`).join('');
     const trRow=d.transfer>0?`<div class="driver-row"><span class="lbl">轉倉</span><span class="val">${d.transfer}次 = ${fmt$(d.transfer*(parseInt(currentSettings['rate_轉倉'])||300))}</span></div>`:'';
-    const healthRow=health>0?`<div class="driver-row" style="color:#e74c3c"><span class="lbl">健保自付額</span><span class="val">- ${fmt$(health)}</span></div>`:'';
+    const healthRow=health>0?`<div class="driver-row" style="color:#e74c3c"><span class="lbl">勞健保自付額</span><span class="val">- ${fmt$(health)}</span></div>`:'';
     const deductRows=(d.deductions||[]).map(x=>`<div class="deduction-row"><span>${escHtml(x.reason||'扣款')}</span><span>- ${fmt$(parseInt(x.amount||0))}</span></div>`).join('');
 
     return `<div class="driver-card" data-name="${escHtml(d.name)}" onclick="showDriverDetail(this.dataset.name)">
@@ -1480,7 +1498,7 @@ function renderSalaryCards(summary) {
         <div class="driver-total">
           <div class="driver-salary">${fmt$(total)}</div>
           <div class="driver-base">底薪${fmt$(base)} + 趟次${fmt$(d.salary)}</div>
-          ${health>0?`<div style="font-size:10px;color:#e74c3c">健保 -${fmt$(health)}</div>`:''}
+          ${health>0?`<div style="font-size:10px;color:#e74c3c">勞健保 -${fmt$(health)}</div>`:''}
           ${deductTotal>0?`<div style="font-size:10px;color:#e74c3c">扣款 -${fmt$(deductTotal)}</div>`:''}
         </div>
       </div>
@@ -1515,7 +1533,7 @@ async function renderCalendar() {
   grid.innerHTML='<div class="loading" style="grid-column:span 7">🔄 載入中...</div>';
   document.getElementById('cal-summary').innerHTML='';
   try {
-    const result=await apiCall({action:'getAllRecords',password:adminPw});
+    const result=await apiCall({action:'getAllRecords',password:adminPw,year:calYear,month:calMonth+1});
     if(result.error){grid.innerHTML='<div class="empty" style="grid-column:span 7">❌ '+result.error+'</div>';return;}
     if(result.records) result.records=fixRecordsDates(result.records);
 
@@ -1699,7 +1717,7 @@ async function saveHealthSettings() {
   });
   try {
     const result=await apiCall({action:'saveSettings',password:adminPw,settings:newSettings});
-    if(result.success) toast('✅ 健保設定已儲存！');
+    if(result.success) toast('✅ 勞健保設定已儲存！');
     else toast('❌ 儲存失敗');
   } catch(e){ toast('❌ 連線失敗'); }
 }

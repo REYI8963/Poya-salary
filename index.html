@@ -459,16 +459,29 @@ async function loadDriverList() {
   const fallbackList = ['李憶擇','梁世昌','劉哲維','陳勇德','王晴益'];
   const fallbackHtml = '<option value="">── 請選擇姓名 ──</option>'
     + fallbackList.map(n=>`<option>${sxEsc(n)}</option>`).join('');
+  // 先用上次存的名單，登入畫面不用空等
+  let shown = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem('poya_driver_names') || 'null');
+    if (cached && cached.length) {
+      sel.innerHTML = '<option value="">── 請選擇姓名 ──</option>' + cached.map(n=>`<option>${sxEsc(n)}</option>`).join('');
+      shown = true;
+    }
+  } catch(e) {}
   try {
     const result = await apiCall({action:'getAccounts', password:'__public__'});
     if (result.success && result.accounts && result.accounts.length > 0) {
+      const keep = sel.value;
+      const names = result.accounts.map(a=>a.name);
       sel.innerHTML = '<option value="">── 請選擇姓名 ──</option>'
-        + result.accounts.map(a=>`<option>${sxEsc(a.name)}</option>`).join('');
-    } else {
+        + names.map(n=>`<option>${sxEsc(n)}</option>`).join('');
+      if (keep && names.indexOf(keep) !== -1) sel.value = keep;
+      try { localStorage.setItem('poya_driver_names', JSON.stringify(names)); } catch(e) {}
+    } else if (!shown) {
       sel.innerHTML = fallbackHtml;
     }
   } catch(e) {
-    sel.innerHTML = fallbackHtml;
+    if (!shown) sel.innerHTML = fallbackHtml;
   }
 }
 
@@ -504,19 +517,30 @@ let SALARY_RATES = {
 };
 let BASE_SALARY = 20000;
 
+function applyRateSettings(s) {
+  if(!s) return;
+  if(s['rate_台南']) SALARY_RATES['台南'] = parseInt(s['rate_台南']);
+  if(s['rate_嘉義']) SALARY_RATES['嘉義'] = parseInt(s['rate_嘉義']);
+  if(s['rate_雲林']) SALARY_RATES['雲林'] = parseInt(s['rate_雲林']);
+  if(s['rate_高雄']) SALARY_RATES['高雄'] = parseInt(s['rate_高雄']);
+  if(s['rate_廠提台南']) SALARY_RATES['廠提台南'] = parseInt(s['rate_廠提台南']);
+  if(s['rate_廠提台中']) SALARY_RATES['廠提台中'] = parseInt(s['rate_廠提台中']);
+  if(s['rate_轉倉']) SALARY_RATES['轉倉'] = parseInt(s['rate_轉倉']);
+  BASE_SALARY = parseInt(s['base_salary_'+currentUser] || s['base_salary'] || 20000);
+}
+// 開啟時先套用上次存在手機裡的費率，再背景更新
+function applyCachedSettings() {
+  try {
+    const c = JSON.parse(localStorage.getItem('poya_settings_cache') || 'null');
+    if (c) applyRateSettings(c);
+  } catch(e) {}
+}
 async function syncRatesFromCloud() {
   try {
     const result = await apiCall({ action: 'getPublicSettings' });
     if(result.settings) {
-      const s = result.settings;
-      if(s['rate_台南']) SALARY_RATES['台南'] = parseInt(s['rate_台南']);
-      if(s['rate_嘉義']) SALARY_RATES['嘉義'] = parseInt(s['rate_嘉義']);
-      if(s['rate_雲林']) SALARY_RATES['雲林'] = parseInt(s['rate_雲林']);
-      if(s['rate_高雄']) SALARY_RATES['高雄'] = parseInt(s['rate_高雄']);
-      if(s['rate_廠提台南']) SALARY_RATES['廠提台南'] = parseInt(s['rate_廠提台南']);
-      if(s['rate_廠提台中']) SALARY_RATES['廠提台中'] = parseInt(s['rate_廠提台中']);
-      if(s['rate_轉倉']) SALARY_RATES['轉倉'] = parseInt(s['rate_轉倉']);
-      BASE_SALARY = parseInt(s['base_salary_'+currentUser] || s['base_salary'] || 20000);
+      applyRateSettings(result.settings);
+      try { localStorage.setItem('poya_settings_cache', JSON.stringify(result.settings)); } catch(e) {}
     }
   } catch(e) {}
 }
@@ -531,6 +555,22 @@ function saveRecords(r){
 }
 
 // 從 Google Sheets 同步資料到本地
+// 背景向雲端確認角色（例如被升為幹部），有變動才更新畫面
+function refreshRoleFromCloud() {
+  apiCall({action:'login', name:currentUser, pw:sessionStorage.getItem('poya_pw')||''}).then(r=>{
+    if(r && r.success && r.role && r.role !== currentUserRole){
+      currentUserRole = r.role;
+      sessionStorage.setItem('poya_role', r.role);
+      const tab=document.getElementById('senior-cal-tab');
+      if(tab) tab.style.display=isSenior()?'':'none';
+      const accSec=document.getElementById('senior-account-section');
+      if(accSec) accSec.style.display=isSenior()?'block':'none';
+      if(isSenior()) loadSeniorAccounts();
+      updateHardDropTab();
+    }
+  }).catch(()=>{});
+}
+
 async function syncFromCloud() {
   try {
     showSyncStatus('🔄 同步中...');
@@ -541,16 +581,6 @@ async function syncFromCloud() {
       showSyncStatus('✅ 已同步 ' + fixed.length + '筆');
       setTimeout(() => showSyncStatus(''), 3000);
       loadMyRecords();
-      // 重新從 Sheets 取最新角色
-      apiCall({action:'login', name:currentUser, pw:sessionStorage.getItem('poya_pw')||''}).then(r=>{
-        if(r.success && r.role){
-          currentUserRole=r.role;
-          sessionStorage.setItem('poya_role',r.role);
-          const tab=document.getElementById('senior-cal-tab');
-          if(tab) tab.style.display=isSenior()?'':'none';
-          updateHardDropTab();
-        }
-      }).catch(()=>{});
     } else {
       showSyncStatus('⚠️ 使用本地資料');
       setTimeout(() => showSyncStatus(''), 3000);
@@ -700,15 +730,10 @@ function parseRoute(str){
 
 window.onload = ()=>{
   if(currentUser){
-    // 重新向雲端驗證角色是否有更新
-    const savedPw = sessionStorage.getItem('poya_pw') || '';
-    apiCall({action:'login', name:currentUser, pw:savedPw}).then(r=>{
-      if(r.success){
-        currentUserRole = r.role || 'driver';
-        sessionStorage.setItem('poya_role', currentUserRole);
-      }
-      showApp();
-    }).catch(()=>{ showApp(); });
+    // 先用手機裡已存的資料立刻顯示畫面，角色是否更新放到背景確認（不讓人等）
+    applyCachedSettings();
+    showApp();
+    refreshRoleFromCloud();
   } else { showLogin(); }
   const now=new Date();
   document.getElementById('date').value=now.toISOString().split('T')[0];
@@ -788,7 +813,7 @@ function doLogin(){
     if(btn){btn.textContent='🔑 登入';btn.disabled=false;}
   });
 }
-function doLogout(){ currentUser=null; sessionStorage.removeItem('poya_user'); document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
+function doLogout(){ currentUser=null; sessionStorage.removeItem('poya_user'); try{localStorage.removeItem('poya_settings_cache');}catch(e){} document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
 
 function showTab(t,el){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
@@ -1168,14 +1193,16 @@ async function loadSalary(){
   const salaryPrefix=String(salaryYear)+'-'+String(salaryMonth+1).padStart(2,'0');
   const records=all.filter(r=>String(r.date||'').substring(0,7)===salaryPrefix);
 
-  // 從雲端取扣款和健保設定
+  // 從雲端取扣款和勞健保設定
   let deductions=[], healthInsurance=0;
+  let detailOk=true; // 扣款、勞健保資料是否都成功取得（失敗時要提醒，避免司機誤以為金額正確）
   try {
     const [dRes, sRes] = await Promise.all([
       apiCall({action:'getMyDeductions', name:currentUser, year:salaryYear, month:salaryMonth+1}),
       apiCall({action:'getPublicSettings'})
     ]);
-    if(dRes.success) deductions=dRes.deductions||[];
+    if(dRes.success) deductions=dRes.deductions||[]; else detailOk=false;
+    if(!sRes.settings) detailOk=false;
     if(sRes.settings){
       healthInsurance=parseInt(sRes.settings['health_'+currentUser]||0);
       BASE_SALARY=parseInt(sRes.settings['base_salary_'+currentUser]||sRes.settings['base_salary']||20000);
@@ -1188,8 +1215,8 @@ async function loadSalary(){
       if(s['rate_廠提台中']) SALARY_RATES['廠提台中']=parseInt(s['rate_廠提台中']);
       if(s['rate_轉倉']) SALARY_RATES['轉倉']=parseInt(s['rate_轉倉']);
     }
-  } catch(e){}
-  const deductTotal=deductions.reduce((s,d)=>s+parseInt(d.amount||0),0);
+  } catch(e){ detailOk=false; }
+  const deductTotal=deductions.reduce((s,d)=>s+(parseInt(d.amount||0)||0),0);
 
   // 計算各區域趟數
   const areaCounts={台南:0,嘉義:0,雲林:0,高雄:0};
@@ -1251,10 +1278,11 @@ async function loadSalary(){
       <div style="font-size:12px;color:rgba(255,255,255,0.8);margin-bottom:6px;font-weight:600">本月預估實領薪資</div>
       <div style="font-size:36px;font-weight:900;color:white">$${fmt$(salary+BASE_SALARY-healthInsurance-deductTotal)}</div>
       <div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:4px">底薪 $${fmt$(BASE_SALARY)} ＋ 趟次 $${fmt$(salary)}</div>
-      ${healthInsurance>0?`<div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px">健保 -$${fmt$(healthInsurance)}</div>`:''}
+      ${healthInsurance>0?`<div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px">勞健保 -$${fmt$(healthInsurance)}</div>`:''}
       ${deductTotal>0?`<div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px">扣款 -$${fmt$(deductTotal)}</div>`:''}
       <div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px">${mStr}</div>
     </div>
+    ${detailOk?'':'<div style="background:#fff3cd;border:1px solid #f0ad4e;color:#8a6d3b;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700;margin-bottom:12px;line-height:1.6">⚠️ 勞健保或扣款資料沒有成功載入，上面的實領金額可能不完整，請稍後重新整理再確認。</div>'}
 
     <!-- 總趟數 -->
     <div class="card" style="margin-bottom:12px">
@@ -1262,13 +1290,42 @@ async function loadSalary(){
       <div style="font-size:32px;font-weight:900;color:var(--pink);text-align:center;padding:8px 0">${totalTrips} 趟</div>
     </div>
 
-    <!-- 明細 -->
+    <!-- 薪資明細帳單 -->
     <div class="card">
-      <div class="card-title">各項明細</div>
-      ${areaRows||'<div style="color:var(--sub);font-size:13px;padding:8px 0">本月尚無路線趟數</div>'}
+      <div class="card-title">薪資明細</div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--pink-l)">
+        <span style="font-size:13px;color:var(--sub)">底薪</span>
+        <span style="font-size:13px;font-weight:600">$${fmt$(BASE_SALARY)}</span>
+      </div>
+      ${areaRows}
       ${facRows}
       ${transferRow}
-      ${!areaRows&&!facRows&&!transferRow?'':'<div style="display:flex;justify-content:space-between;padding:10px 0;margin-top:4px"><span style="font-size:14px;font-weight:700">合計</span><span style="font-size:16px;font-weight:900;color:var(--pink)">$'+fmt$(salary)+'</span></div>'}
+      ${!areaRows&&!facRows&&!transferRow?'<div style="color:var(--sub);font-size:13px;padding:8px 0;border-bottom:1px solid var(--pink-l)">本月尚無路線趟數</div>':''}
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--pink-l)">
+        <span style="font-size:13px;color:var(--sub)">趟次小計</span>
+        <span style="font-size:13px;font-weight:700;color:var(--pink)">$${fmt$(salary)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:2px solid var(--pink-l)">
+        <span style="font-size:14px;font-weight:700">應領合計（底薪＋趟次）</span>
+        <span style="font-size:15px;font-weight:900">$${fmt$(BASE_SALARY+salary)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--pink-l)">
+        <span style="font-size:13px;color:var(--sub)">勞健保自付額</span>
+        <span style="font-size:13px;font-weight:600;color:${healthInsurance>0?'#e74c3c':'var(--sub)'}">${healthInsurance>0?'- $'+fmt$(healthInsurance):'$0'}</span>
+      </div>
+      <div style="font-size:12px;color:var(--sub);padding:8px 0 2px;font-weight:600">扣款明細</div>
+      ${deductions.length?deductions.map(d=>`<div style="display:flex;justify-content:space-between;padding:6px 0 6px 10px;border-bottom:1px solid var(--pink-l)">
+        <span style="font-size:13px;color:var(--text)">${sxEsc(d.reason||'扣款')}</span>
+        <span style="font-size:13px;font-weight:600;color:#e74c3c">- $${fmt$(parseInt(d.amount||0)||0)}</span>
+      </div>`).join(''):'<div style="color:var(--sub);font-size:13px;padding:6px 0 8px 10px;border-bottom:1px solid var(--pink-l)">本月無扣款</div>'}
+      ${deductions.length?`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--pink-l)">
+        <span style="font-size:13px;color:var(--sub)">扣款合計</span>
+        <span style="font-size:13px;font-weight:600;color:#e74c3c">- $${fmt$(deductTotal)}</span>
+      </div>`:''}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px">
+        <span style="font-size:15px;font-weight:900">本月實領</span>
+        <span style="font-size:22px;font-weight:900;color:var(--pink)">$${fmt$(salary+BASE_SALARY-healthInsurance-deductTotal)}</span>
+      </div>
     </div>
   `;
 }
