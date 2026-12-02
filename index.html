@@ -40,6 +40,17 @@
   .tabs { display:flex; background:white; border-bottom:2px solid var(--border); position:sticky; top:53px; z-index:99; overflow-x:auto; }
   .tab { flex:0 0 auto; padding:11px 10px; text-align:center; font-size:11px; color:var(--sub); cursor:pointer; border-bottom:3px solid transparent; font-weight:600; margin-bottom:-2px; white-space:nowrap; }
   .tab.on { color:var(--pink); border-color:var(--pink); }
+  .tab.grp-hide { display:none !important; }
+  .tabs.one { display:none; }
+  .tab .rd { display:none; width:8px; height:8px; border-radius:50%; background:#e74c3c; margin-left:4px; vertical-align:middle; }
+  #app-screen { padding-bottom:78px; }
+  .gnav { position:fixed; left:0; right:0; bottom:0; z-index:120; display:flex; background:white; border-top:1.5px solid var(--border); padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -2px 12px rgba(200,24,95,0.10); }
+  .gnav-btn { flex:1; position:relative; border:none; background:none; padding:8px 2px 7px; cursor:pointer; color:var(--sub); font-family:inherit; }
+  .gnav-btn .gi { display:block; font-size:21px; line-height:1.1; }
+  .gnav-btn .gl { display:block; font-size:11px; font-weight:700; margin-top:2px; white-space:nowrap; }
+  .gnav-btn.on { color:var(--pink); }
+  .gnav-btn.on::before { content:''; position:absolute; top:0; left:25%; right:25%; height:3px; border-radius:0 0 3px 3px; background:var(--pink); }
+  .gnav-btn .rdot { display:none; position:absolute; top:5px; left:calc(50% + 8px); width:10px; height:10px; border-radius:50%; background:#e74c3c; border:2px solid white; }
 
   .page { display:none; padding:14px; max-width:500px; margin:0 auto; }
   .page.on { display:block; }
@@ -85,7 +96,7 @@
   .pdf-row .routes { color:#666; font-size:11px; text-align:right; max-width:70%; }
 
   .success-banner { background:#fff0f6; border:1px solid #f8b8d4; border-radius:12px; padding:12px 16px; font-size:13px; color:var(--pink-d); margin-bottom:12px; display:none; align-items:center; gap:8px; }
-  .toast { display:none; position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:var(--text); color:white; padding:11px 22px; border-radius:22px; font-size:13px; z-index:999; white-space:nowrap; box-shadow:0 4px 16px rgba(0,0,0,0.2); }
+  .toast { display:none; position:fixed; bottom:92px; left:50%; transform:translateX(-50%); background:var(--text); color:white; padding:11px 22px; border-radius:22px; font-size:13px; z-index:999; white-space:nowrap; box-shadow:0 4px 16px rgba(0,0,0,0.2); }
 
   .record-card { background:white; border-radius:13px; padding:14px; margin-bottom:10px; border:1px solid var(--border); border-left:4px solid var(--pink); }
   .record-date { font-size:14px; font-weight:700; color:var(--text); margin-bottom:8px; }
@@ -172,17 +183,25 @@
     </div>
   </header>
   <div class="tabs">
-    <div class="tab on" onclick="showTab('form',this)">📝 出勤趟數回報</div>
-    <div class="tab" onclick="showTab('records',this)">📋 出勤紀錄</div>
-    <div class="tab" onclick="showTab('calendar',this)">📅 出勤月曆</div>
-    <div class="tab" onclick="showTab('salary',this)">💰 本月薪資</div>
-    <div class="tab" onclick="showTab('download',this)">⬇️ PDF匯出</div>
-    <div class="tab" id="senior-cal-tab" style="display:none" onclick="showTab('senior-cal',this)">👥 全員月曆</div>
-    <div class="tab" id="senior-trips-tab" style="display:none" onclick="showTab('senior-trips',this)">📊 全員趟次</div>
-    <div class="tab" id="senior-acc-tab" style="display:none" onclick="showTab('senior-acc',this)">👤 帳號</div>
-    <div class="tab" id="harddrop-tab" style="display:none" onclick="showTab('harddrop',this)">🚧 困下費</div>
-    <div class="tab" id="inv-tab" style="display:none" onclick="showTab('inv',this)">📦 庫存</div>
-    <div class="tab" id="expense-tab" style="display:none" onclick="showTab('expense',this)">💸 支出</div>
+    <div class="tab on" data-g="report" data-t="form" onclick="showTab('form',this)">📝 出勤趟數回報</div>
+    <div class="tab" id="harddrop-tab" data-g="report" data-t="harddrop" style="display:none" onclick="showTab('harddrop',this)">🚧 困下費</div>
+    <div class="tab" data-g="mine" data-t="records" onclick="showTab('records',this)">📋 出勤紀錄</div>
+    <div class="tab" data-g="mine" data-t="calendar" onclick="showTab('calendar',this)">📅 出勤月曆</div>
+    <div class="tab" data-g="mine" data-t="salary" onclick="showTab('salary',this)">💰 本月薪資</div>
+    <div class="tab" data-g="mine" data-t="download" onclick="showTab('download',this)">⬇️ PDF匯出</div>
+    <div class="tab" id="senior-trips-tab" data-g="all" data-t="senior-trips" style="display:none" onclick="showTab('senior-trips',this)">📊 全員趟次</div>
+    <div class="tab" id="senior-cal-tab" data-g="all" data-t="senior-cal" style="display:none" onclick="showTab('senior-cal',this)">👥 全員月曆</div>
+    <div class="tab" id="senior-pdf-tab" data-g="all" data-t="senior-pdf" style="display:none" onclick="showTab('senior-pdf',this)">🖨️ PDF匯出（全員）</div>
+    <div class="tab" id="expense-tab" data-g="company" data-t="expense" style="display:none" onclick="showTab('expense',this)">💸 支出／零用金</div>
+    <div class="tab" id="inv-tab" data-g="company" data-t="inv" style="display:none" onclick="showTab('inv',this)">📦 庫存<span class="rd" id="inv-rd"></span></div>
+    <div class="tab" id="senior-acc-tab" data-g="system" data-t="senior-acc" style="display:none" onclick="showTab('senior-acc',this)">👤 帳號管理</div>
+  </div>
+  <div class="gnav" id="gnav">
+    <button class="gnav-btn on" data-g="report" onclick="goGroup('report')"><span class="gi">📝</span><span class="gl">資料回報</span></button>
+    <button class="gnav-btn" data-g="mine" onclick="goGroup('mine')"><span class="gi">👤</span><span class="gl">我的資料</span></button>
+    <button class="gnav-btn" data-g="all" style="display:none" onclick="goGroup('all')"><span class="gi">👥</span><span class="gl">全員概況</span></button>
+    <button class="gnav-btn" data-g="company" style="display:none" onclick="goGroup('company')"><span class="gi">🏢</span><span class="gl">公司相關</span><span class="rdot" id="company-dot"></span></button>
+    <button class="gnav-btn" data-g="system" style="display:none" onclick="goGroup('system')"><span class="gi">⚙️</span><span class="gl">系統相關</span></button>
   </div>
 
   <!-- 填報 -->
@@ -284,6 +303,46 @@
     <!-- 當天明細 -->
     <div id="senior-day-detail"></div>
 
+  </div>
+
+  <!-- 全員 PDF 匯出（幹部） -->
+  <div class="page" id="page-senior-pdf">
+    <div class="card" id="senior-export">
+      <div class="card-title">全員 PDF 匯出</div>
+      <div class="fg">
+        <label>匯出類型</label>
+        <select id="se-type" onchange="seToggleType()">
+          <option value="ten">10天週期</option>
+          <option value="month">整月月報</option>
+        </select>
+      </div>
+      <div id="se-ten-opt" class="fg">
+        <label>選擇週期</label>
+        <select id="se-ten" onchange="seTenLabel()">
+          <option value="0">本期（最近10天）</option>
+          <option value="1">上一期</option>
+          <option value="2">上上期</option>
+          <option value="3">三期前</option>
+        </select>
+        <div class="week-label" id="se-ten-label"></div>
+      </div>
+      <div id="se-month-opt" class="fg" style="display:none">
+        <label>選擇月份</label>
+        <input type="month" id="se-month">
+      </div>
+      <div class="area-chips" style="margin-bottom:10px" id="se-co">
+        <button class="chip on" data-co="" onclick="seCompany('')">全部</button>
+        <button class="chip" data-co="德迅通運股份有限公司" onclick="seCompany('德迅通運股份有限公司')">德迅</button>
+        <button class="chip" data-co="宜岱通運有限公司" onclick="seCompany('宜岱通運有限公司')">宜岱</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-outline" style="margin:0" onclick="seAll(true)">✅ 一鍵全選</button>
+        <button class="btn btn-outline" style="margin:0" onclick="seAll(false)">清除</button>
+      </div>
+      <div id="se-list" style="max-height:220px;overflow:auto;margin-bottom:10px"></div>
+      <button class="btn btn-dl" id="se-btn" onclick="exportAllPDF()">🖨️ 列印所選司機（每人一頁）</button>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">選好期間、勾選司機後按列印。每位司機一頁，樣式和個人匯出相同。</div>
+    </div>
   </div>
 
   <!-- 幹部帳號管理（獨立分頁） -->
@@ -464,21 +523,6 @@
           <input type="month" id="dl-month">
         </div>
       </div>
-    </div>
-    <div class="card" id="senior-export" style="display:none">
-      <div class="card-title">👥 幹部：全員匯出</div>
-      <div class="area-chips" style="margin-bottom:10px" id="se-co">
-        <button class="chip on" data-co="" onclick="seCompany('')">全部</button>
-        <button class="chip" data-co="德迅通運股份有限公司" onclick="seCompany('德迅通運股份有限公司')">德迅</button>
-        <button class="chip" data-co="宜岱通運有限公司" onclick="seCompany('宜岱通運有限公司')">宜岱</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:8px">
-        <button class="btn btn-outline" style="margin:0" onclick="seAll(true)">✅ 一鍵全選</button>
-        <button class="btn btn-outline" style="margin:0" onclick="seAll(false)">清除</button>
-      </div>
-      <div id="se-list" style="max-height:220px;overflow:auto;margin-bottom:10px"></div>
-      <button class="btn btn-dl" id="se-btn" onclick="exportAllPDF()">🖨️ 列印所選司機（每人一頁）</button>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">期間用上面「匯出類型」的設定。每位司機一頁，樣式和個人匯出相同。</div>
     </div>
     <div class="pdf-preview" id="pdf-preview" style="display:none">
       <div class="pdf-preview-title">📄 預覽內容</div>
@@ -890,7 +934,7 @@ function showApp(){
   // 檢查幹部權限，顯示額外 tab
   const role = getUserRole(currentUser);
   const seniorTab = document.getElementById('senior-cal-tab');
-  if(seniorTab) seniorTab.style.display = role==='senior' ? 'block' : 'none';
+  if(seniorTab) seniorTab.style.display = isSenior() ? '' : 'none';
   loadMyRecords();
   syncFromCloud();
   syncRatesFromCloud();
@@ -898,6 +942,8 @@ function showApp(){
   salaryYear=now2.getFullYear(); salaryMonth=now2.getMonth();
   document.getElementById('salary-month-label').textContent=(salaryYear-1911)+'年'+String(salaryMonth+1).padStart(2,'0')+'月';
   updateHardDropTab();
+  lastTabOf={};
+  goGroup('report');
 }
 function doLogin(){
   const name=document.getElementById('login-name').value;
@@ -942,7 +988,43 @@ function doLogin(){
 }
 function doLogout(){ currentUser=null; sessionStorage.removeItem('poya_user'); try{localStorage.removeItem('poya_settings_cache');}catch(e){} sessionStorage.removeItem('poya_company'); ['hd-company','sx-company','senior-add-company'].forEach(function(id){const el=document.getElementById(id); if(el) delete el.dataset.init;}); document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
 
+let curGroup='report', lastTabOf={};
+function applyGroupUI(g){
+  curGroup=g;
+  const tabs=[...document.querySelectorAll('.tabs .tab')];
+  tabs.forEach(t=>t.classList.toggle('grp-hide',t.dataset.g!==g));
+  const vis=tabs.filter(t=>t.dataset.g===g&&t.style.display!=='none');
+  const bar=document.querySelector('.tabs'); if(bar) bar.classList.toggle('one',vis.length<=1);
+  document.querySelectorAll('.gnav-btn').forEach(b=>{
+    const has=tabs.some(t=>t.dataset.g===b.dataset.g&&t.style.display!=='none');
+    b.style.display=has?'':'none';
+    b.classList.toggle('on',b.dataset.g===g);
+  });
+  return vis;
+}
+function goGroup(g){
+  const vis=applyGroupUI(g);
+  const pick=vis.find(t=>t.dataset.t===lastTabOf[g])||vis[0];
+  if(pick) showTab(pick.dataset.t,pick);
+}
+function setInvDot(on){
+  const a=document.getElementById('company-dot'), b=document.getElementById('inv-rd');
+  if(a) a.style.display=on?'block':'none';
+  if(b) b.style.display=on?'inline-block':'none';
+}
+let invDotAt=0;
+async function refreshInvDot(force){
+  if(!isSenior()) return;
+  if(!force && Date.now()-invDotAt<60000) return;
+  invDotAt=Date.now();
+  try {
+    const n=new Date();
+    const r=await apiCall({action:'invGet', ...hdAuth(), year:n.getFullYear(), month:n.getMonth()+1});
+    if(r&&r.success) setInvDot((r.lowCount||0)>0);
+  } catch(e){}
+}
 function showTab(t,el){
+  if(el&&el.dataset&&el.dataset.g){ lastTabOf[el.dataset.g]=t; if(el.dataset.g!==curGroup) applyGroupUI(el.dataset.g); }
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('on'));
   document.getElementById('page-'+t).classList.add('on'); el.classList.add('on');
@@ -955,7 +1037,7 @@ function showTab(t,el){
   if(t==='senior-trips') renderSeniorTrips();
   if(t==='inv') renderInventory();
   if(t==='senior-acc'){ const sec=document.getElementById('senior-account-section'); if(sec) sec.style.display=isSenior()?'block':'none'; loadSeniorAccounts(); }
-  if(t==='download') initSeniorExport();
+  if(t==='senior-pdf') initSeniorExport();
 }
 function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.style.display='block'; setTimeout(()=>el.style.display='none',3000); }
 
@@ -1066,6 +1148,10 @@ function updateHardDropTab(){
   if(sat) sat.style.display=isSenior()?'':'none';
   const stt=document.getElementById('senior-trips-tab');
   if(stt) stt.style.display=isSenior()?'':'none';
+  const spt=document.getElementById('senior-pdf-tab');
+  if(spt) spt.style.display=isSenior()?'':'none';
+  applyGroupUI(curGroup);
+  refreshInvDot();
 }
 function hardDropPrev(){ hardDropMonth--; if(hardDropMonth<0){hardDropMonth=11;hardDropYear--;} renderHardDrop(); }
 function hardDropNext(){ hardDropMonth++; if(hardDropMonth>11){hardDropMonth=0;hardDropYear++;} renderHardDrop(); }
@@ -1220,6 +1306,9 @@ async function initSeniorExport(){
   if(!box) return;
   if(!isSenior()){ box.style.display='none'; return; }
   box.style.display='block';
+  const sm=document.getElementById('se-month');
+  if(!sm.value){ const n=new Date(); sm.value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); }
+  seToggleType();
   if(seRoster.length){ seRender(); return; }
   document.getElementById('se-list').innerHTML='<div style="color:var(--sub);padding:10px">🔄 載入名單...</div>';
   try {
@@ -1240,13 +1329,23 @@ function seCount(){ const n=seVisible().filter(a=>seChecked[a.name]).length; con
 function seCompany(co){ seCo=co; seRender(); }
 function seAll(on){ seVisible().forEach(a=>{seChecked[a.name]=on;}); seRender(); }
 
+function seToggleType(){
+  const t=document.getElementById('se-type').value;
+  document.getElementById('se-ten-opt').style.display=t==='ten'?'block':'none';
+  document.getElementById('se-month-opt').style.display=t==='month'?'block':'none';
+  seTenLabel();
+}
+function seTenLabel(){
+  const t=getTenRange(parseInt(document.getElementById('se-ten').value));
+  document.getElementById('se-ten-label').textContent=t.periodLabel+' ('+t.startStr+' ～ '+t.endStr+')';
+}
 function seRange(){
-  const type=document.getElementById('export-type').value;
+  const type=document.getElementById('se-type').value;
   if(type==='ten'){
-    const t=getTenRange(parseInt(document.getElementById('dl-ten').value));
+    const t=getTenRange(parseInt(document.getElementById('se-ten').value));
     return {type,start:t.start,end:t.end,startStr:t.startStr,endStr:t.endStr,y:t.start.getFullYear(),m:t.start.getMonth()+1};
   }
-  const mv=document.getElementById('dl-month').value;
+  const mv=document.getElementById('se-month').value;
   if(!mv) return null;
   const p=mv.split('-').map(Number), pad=n=>String(n).padStart(2,'0');
   return {type,start:new Date(p[0],p[1]-1,1),end:new Date(p[0],p[1],0),startStr:p[0]+'-'+pad(p[1])+'-01',endStr:p[0]+'-'+pad(p[1])+'-'+pad(new Date(p[0],p[1],0).getDate()),y:p[0],m:p[1]};
@@ -1335,6 +1434,7 @@ async function renderInventory(){
     const r=await apiCall({action:'invGet', ...hdAuth(), year:mo.y, month:mo.m+1});
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     ivItems=r.items||[];
+    setInvDot((r.lowCount||0)>0); invDotAt=Date.now();
     const sel=document.getElementById('iv-item'), keep=sel.value;
     sel.innerHTML=ivItems.map(x=>'<option value="'+sxEsc(x.id)+'">'+sxEsc(x.name)+'（剩 '+x.stock+' '+sxEsc(x.unit)+'）</option>').join('');
     if(keep) sel.value=keep;
