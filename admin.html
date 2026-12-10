@@ -726,15 +726,8 @@ function updateLabels() {
 function revenueMonthPrev(){ revenueMonth--; if(revenueMonth<0){revenueMonth=11;revenueYear--;} updateLabels(); loadRevenue(); }
 function revenueMonthNext(){ revenueMonth++; if(revenueMonth>11){revenueMonth=0;revenueYear++;} updateLabels(); loadRevenue(); }
 
-async function loadRevenue() {
-  document.getElementById('revenue-total-card').innerHTML='<div class="loading">🔄 載入中...</div>';
-  document.getElementById('revenue-chart-card').innerHTML='';
-  document.getElementById('revenue-detail-cards').innerHTML='';
-  try {
-    const [result, allResult] = await Promise.all([
-      apiCall({action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany}),
-      apiCall({action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany})
-    ]);
+function revParams(){ return [{action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany},{action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany}]; }
+function revenueRender(result, allResult){
     if(result.error){ document.getElementById('revenue-total-card').innerHTML=`<div class="empty">❌ ${result.error}</div>`; return; }
     const s = result.summary;
     // 存起來供點擊明細用
@@ -867,6 +860,16 @@ async function loadRevenue() {
       </div>`;
     }
     document.getElementById('revenue-detail-cards').innerHTML = detailHtml || '<div class="empty">本月尚無資料</div>';
+}
+async function loadRevenue() {
+  document.getElementById('revenue-total-card').innerHTML='<div class="loading">🔄 載入中...</div>';
+  document.getElementById('revenue-chart-card').innerHTML='';
+  document.getElementById('revenue-detail-cards').innerHTML='';
+  try {
+    const ps=revParams(), s1=apiPeek(ps[0]), s2=apiPeek(ps[1]);
+    if(s1&&s2&&!s1.error) revenueRender(s1,s2);
+    const [result, allResult] = await Promise.all([apiCall(ps[0]),apiCall(ps[1])]);
+    revenueRender(result, allResult);
   } catch(e) {
     document.getElementById('revenue-total-card').innerHTML='<div class="empty">❌ 連線失敗</div>';
   }
@@ -1077,16 +1080,10 @@ function overviewPieBox(title, canvasId, labels, data, colors){
     + '<div style="margin-top:8px">'+overviewLegend(labels,data,colors)+'</div></div>';
 }
 
-async function loadOverview() {
+function ovParams(){ return [{action:'getFreightSummary', password:adminPw, year:overviewYear, month:overviewMonth+1, company:adminCompany},{action:'getExpenses', password:adminPw, year:overviewYear, month:overviewMonth+1, company:adminCompany}]; }
+function overviewRender(rev, exp){
   const cards = document.getElementById('overview-cards');
   const charts = document.getElementById('overview-charts');
-  cards.innerHTML = '<div class="loading">🔄 載入中...</div>';
-  charts.innerHTML = '';
-  try {
-    const [rev, exp] = await Promise.all([
-      apiCall({action:'getFreightSummary', password:adminPw, year:overviewYear, month:overviewMonth+1, company:adminCompany}),
-      apiCall({action:'getExpenses', password:adminPw, year:overviewYear, month:overviewMonth+1, company:adminCompany})
-    ]);
     if(rev.error || exp.error){ cards.innerHTML = '<div class="empty">❌ '+escHtml(rev.error||exp.error)+'</div>'; return; }
     const s = rev.summary || {};
 
@@ -1136,6 +1133,17 @@ async function loadOverview() {
         if(exD.length) drawOverviewPie('ov-expense-pie', exD, exC, exL);
       });
     }
+}
+async function loadOverview() {
+  const cards = document.getElementById('overview-cards');
+  const charts = document.getElementById('overview-charts');
+  cards.innerHTML = '<div class="loading">🔄 載入中...</div>';
+  charts.innerHTML = '';
+  try {
+    const ps=ovParams(), s1=apiPeek(ps[0]), s2=apiPeek(ps[1]);
+    if(s1&&s2&&!s1.error&&!s2.error) overviewRender(s1,s2);
+    const [rev, exp] = await Promise.all([apiCall(ps[0]),apiCall(ps[1])]);
+    overviewRender(rev, exp);
   } catch(e){ cards.innerHTML = '<div class="empty">❌ 連線失敗</div>'; }
 }
 
@@ -1293,7 +1301,9 @@ async function loadInventory() {
   const box=document.getElementById('inv-items');
   box.innerHTML='<div class="loading">🔄 載入中...</div>';
   try {
-    const r=await apiCall({action:'invGet', password:adminPw, year:invYear, month:invMonth0+1});
+    const ip={action:'invGet', password:adminPw, year:invYear, month:invMonth0+1}, ist=apiPeek(ip);
+    if(ist&&ist.success){ invCache=ist; renderInventory(); }
+    const r=await apiCall(ip);
     if(r.error){ box.innerHTML='<div class="empty">❌ '+escHtml(r.error)+'</div>'; return; }
     invCache=r; setInvDot((r.lowCount||0)>0); renderInventory();
   } catch(e){ box.innerHTML='<div class="empty">❌ 連線失敗</div>'; }
@@ -1880,12 +1890,13 @@ function cleanDate(dateStr) { const m=String(dateStr||'').match(/^(\d{4}-\d{2}-\
 function fmtDate(dateStr) { const m=String(dateStr||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?parseInt(m[2])+'/'+parseInt(m[3]):String(dateStr||''); }
 
 // 較慢的「查詢」結果暫存 60 秒：切換月份、切回頁籤時不用重打；任何寫入動作（新增、修改、刪除…）都會清空暫存
-const CACHEABLE_ACTIONS = ['getFreightSummary','getExpenses','getSummary','getAllRecords','schedGet'];
+const CACHEABLE_ACTIONS = ['getFreightSummary','getExpenses','getSummary','getAllRecords','schedGet','invGet','getSettings','getFreightSettings','getDeductions'];
 const API_CACHE_TTL = 60000;
 const apiCache = {};
 const apiStale = {};
 const apiPending = {};
 function clearApiCache() { for (const k in apiCache) delete apiCache[k]; for (const k in apiStale) delete apiStale[k]; }
+function apiPeek(data) { const s = apiStale[JSON.stringify(data)]; return s ? JSON.parse(s) : null; }
 // opts.onStale：如果有「上一次的資料」，先拿給畫面立刻顯示，同時在背景重新抓最新的
 async function apiCall(data, opts) {
   const cacheable = CACHEABLE_ACTIONS.indexOf(data.action) !== -1;
@@ -1915,13 +1926,15 @@ async function afterLogin() {
   try { await apiCall(schedParams()); } catch(e) {}
   try { await apiCall(expParams()); } catch(e) {}
   try { await apiCall(calParams()); } catch(e) {}
+  try { await apiCall(salaryParams()); } catch(e) {}
+  try { await apiCall({action:'getSettings', password:adminPw}); } catch(e) {}
+  try { await apiCall({action:'getFreightSettings', password:adminPw}); } catch(e) {}
 }
 function pettySeen() { try { return JSON.parse(localStorage.getItem('poya_seen_petty') || '[]'); } catch(e) { return []; } }
 async function checkNewPetty() {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
-  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
   let all = [];
-  for (const ym of [[y, m], [py, pm]]) {
+  for (const ym of [[y, m]]) {
     const r = await apiCall({action:'getExpenses', password:adminPw, year:ym[0], month:ym[1], company:''});
     if (r && r.success) all = all.concat((r.expenses || []).filter(x => x.by && x.by !== '管理員' && x.id));
   }
@@ -2060,11 +2073,8 @@ function setDriverFilter(name) {
 }
 
 // 薪資概況
-async function loadSalary() {
-  document.getElementById('salary-content').innerHTML='<div class="loading">🔄 載入中...</div>';
-  document.getElementById('salary-stats').innerHTML='';
-  try {
-    const result=await apiCall({action:'getSummary',password:adminPw,year:salaryYear,month:salaryMonth+1,company:adminCompany});
+function salaryParams(){ return {action:'getSummary',password:adminPw,year:salaryYear,month:salaryMonth+1,company:adminCompany}; }
+function salaryRender(result){
     if(result.error){document.getElementById('salary-content').innerHTML=`<div class="empty">❌ ${result.error}</div>`;return;}
     if(result.summary) result.summary.forEach(d=>{if(d.records)d.records=fixRecordsDates(d.records);});
     summaryCache=result.summary;
@@ -2083,6 +2093,14 @@ async function loadSalary() {
         <div class="stat-box"><div class="stat-num" style="color:var(--green)">${(summaryCache||[]).length}</div><div class="stat-lbl">出勤人數</div></div>
       </div>`;
     renderSalaryCards(summaryCache);
+}
+async function loadSalary() {
+  document.getElementById('salary-content').innerHTML='<div class="loading">🔄 載入中...</div>';
+  document.getElementById('salary-stats').innerHTML='';
+  try {
+    const p=salaryParams(), st=apiPeek(p);
+    if(st&&!st.error) salaryRender(st);
+    salaryRender(await apiCall(p));
   } catch(e) {
     document.getElementById('salary-content').innerHTML='<div class="empty">❌ 連線失敗</div>';
   }

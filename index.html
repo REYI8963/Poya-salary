@@ -116,6 +116,13 @@
   .sc-img { width:100%; border:1px solid var(--border); border-radius:8px; background:#fff; display:block; margin-top:8px; }
   .sc-dots { display:flex; gap:2px; justify-content:center; margin-top:2px; flex-wrap:wrap; }
   .sc-dots i { width:6px; height:6px; border-radius:50%; display:inline-block; }
+  .sd-h { font-weight:800; margin:10px 0 6px; font-size:14px; }
+  .scf-cards { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
+  .scf { background:#fff; border:2px solid var(--border); border-radius:14px; padding:10px 12px; cursor:pointer; }
+  .scf b { font-size:15px; }
+  .scf .s { font-size:12px; color:var(--sub); margin-top:3px; }
+  .scf-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+  .cal-pend { font-size:10px; line-height:1; }
   .gnav { position:fixed; left:0; right:0; bottom:0; z-index:120; display:flex; background:white; border-top:1.5px solid var(--border); padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -2px 12px rgba(200,24,95,0.10); }
   .gnav-btn { flex:1; position:relative; border:none; background:none; padding:8px 2px 7px; cursor:pointer; color:var(--sub); font-family:inherit; }
   .gnav-btn .gi { display:block; font-size:21px; line-height:1.1; }
@@ -257,9 +264,7 @@
   <div class="tabs">
     <div class="tab on" data-g="report" data-t="form" onclick="showTab('form',this)">📝 出勤趟數回報</div>
     <div class="tab" id="harddrop-tab" data-g="report" data-t="harddrop" style="display:none" onclick="showTab('harddrop',this)">🚧 困下費</div>
-    <div class="tab" data-g="mine" data-t="records" onclick="showTab('records',this)">📋 出勤紀錄</div>
-    <div class="tab" id="sched-tab" data-g="mine" data-t="sched" onclick="showTab('sched',this)">📆 行程<span class="rd" id="sched-rd"></span></div>
-    <div class="tab" data-g="mine" data-t="calendar" onclick="showTab('calendar',this)">📅 出勤月曆</div>
+    <div class="tab" id="sched-tab" data-g="mine" data-t="sched" onclick="showTab('sched',this)">📆 月曆<span class="rd" id="sched-rd"></span></div>
     <div class="tab" data-g="mine" data-t="salary" onclick="showTab('salary',this)">💰 本月薪資</div>
     <div class="tab" data-g="mine" data-t="download" onclick="showTab('download',this)">⬇️ PDF匯出</div>
     <div class="tab" id="senior-trips-tab" data-g="all" data-t="senior-trips" style="display:none" onclick="showTab('senior-trips',this)">📊 全員趟次</div>
@@ -268,8 +273,9 @@
     <div class="tab" id="senior-pdf-tab" data-g="all" data-t="senior-pdf" style="display:none" onclick="showTab('senior-pdf',this)">🖨️ PDF匯出（全員）</div>
     <div class="tab" id="expense-tab" data-g="company" data-t="expense" style="display:none" onclick="showTab('expense',this)">💸 支出／零用金</div>
     <div class="tab" id="inv-tab" data-g="company" data-t="inv" style="display:none" onclick="showTab('inv',this)">📦 庫存<span class="rd" id="inv-rd"></span></div>
-    <div class="tab" id="disp-set-tab" data-g="system" data-t="disp-set" style="display:none" onclick="showTab('disp-set',this)">🧰 派任務設定</div>
     <div class="tab" id="senior-acc-tab" data-g="system" data-t="senior-acc" style="display:none" onclick="showTab('senior-acc',this)">👤 帳號管理</div>
+    <div class="tab" id="disp-set-tab" data-g="system" data-t="disp-set" style="display:none" onclick="showTab('disp-set',this)">🧰 派任務設定</div>
+    <div class="tab" id="store-set-tab" data-g="system" data-t="store-set" style="display:none" onclick="showTab('store-set',this)">🏬 店舖明細</div>
   </div>
   <div class="gnav" id="gnav">
     <button class="gnav-btn on" data-g="report" onclick="goGroup('report')"><span class="gi">📝</span><span class="gl">資料回報</span></button>
@@ -381,8 +387,9 @@
 
   </div>
 
-  <!-- 我的行程 -->
+  <!-- 我的月曆（出勤＋行程） -->
   <div class="page" id="page-sched">
+    <div id="sc-stats"></div>
     <div class="card">
       <div class="card-title">📆 接下來 7 天</div>
       <div id="sc-upcoming"></div>
@@ -395,9 +402,8 @@
       </div>
       <div class="cal-grid" id="sc-head"></div>
       <div class="cal-grid" id="sc-grid"></div>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px"><span style="color:#f47920">●</span> 進貨　<span style="color:#3aaa35">●</span> 回收　<span style="color:#1a73e8">●</span> 其他　　粉紅底＝有你的任務</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.8"><span style="color:#2980b9">●</span> 配送　<span style="color:#f47920">●</span> 進貨　<span style="color:#3aaa35">●</span> 回收　<span style="color:#1a73e8">●</span> 其他<br>粉紅底＝這天有出勤紀錄　⏳＝還沒回報／確認<br>點有顏色或粉紅底的日期，看當天的出勤紀錄和任務</div>
     </div>
-    <div id="sc-detail"></div>
   </div>
 
   <!-- 行程管理（幹部） -->
@@ -408,10 +414,11 @@
         <div id="scm-label" style="font-weight:800;font-size:15px"></div>
         <button class="cal-nav" onclick="scmMonth(1)">›</button>
       </div>
-      <div style="font-size:11px;color:var(--sub);line-height:1.6">✅＝已按「我知道了」　⏳＝還沒確認。修改任務後，受影響的人會再跳出提醒。</div>
+      <div style="font-size:11px;color:var(--sub);line-height:1.6">月曆上的顏色點代表當天有哪幾類行程；點上面的圖卡可以只看某一類，再點一次取消；點日期看明細。✅＝已按「我知道了」　⏳＝還沒確認。修改任務後，受影響的人會再跳出提醒。</div>
     </div>
     <div id="scm-again"></div>
     <div id="scm-overdue"></div>
+    <div id="scm-cards"></div>
     <div id="scm-list"></div>
     <button class="fab" id="dsp-fab" style="bottom:148px;background:linear-gradient(135deg,#2980b9,#1f6391)" onclick="openDspSheet()">📷 上傳配送單</button>
     <button class="fab" onclick="openSchedSheet()">＋ 派任務</button>
@@ -474,11 +481,14 @@
         <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="ds-sp" placeholder="車牌" autocomplete="off" style="flex:1;min-width:0"><input type="tel" id="ds-sh" placeholder="手機" autocomplete="off" style="flex:1;min-width:0"></div></div>
       <button type="button" class="btn btn-primary" onclick="dsSupAdd()">＋ 新增支援人員</button>
     </div>
+  </div>
+
+  <div class="page" id="page-store-set">
     <div class="card">
       <div class="card-title">🏬 店舖明細</div>
       <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px">上傳配送單時，用店號查店名和區域。單子上出現新店，上傳時補好店名和區域就會自動記進來。這裡可以修改或停用（停用的店會保留在舊紀錄裡，辨識到時會提醒）。</div>
       <input type="text" id="st-q" placeholder="搜尋店號或店名" autocomplete="off" oninput="stRender()" style="margin-bottom:8px">
-      <div id="st-list"></div>
+      <div id="stm-list"></div>
       <div class="fg" style="margin-top:10px"><label>新增店舖</label>
         <div style="display:flex;gap:8px"><input type="tel" id="st-n" maxlength="4" placeholder="店號 4 位" autocomplete="off" style="flex:0 0 90px;min-width:0"><input type="text" id="st-m" placeholder="店名" autocomplete="off" style="flex:1;min-width:0"></div>
         <select id="st-a" style="margin-top:8px"><option value="">區域</option><option>台南</option><option>嘉義</option><option>雲林</option><option>高雄</option></select></div>
@@ -789,6 +799,14 @@
   <div class="sheet-f"><button class="btn btn-primary" id="sc-save-btn" onclick="scSave()">✅ 送出並通知司機</button></div>
 </div>
 
+<div class="sheet" id="sheet-day">
+  <div class="sheet-h"><b id="sd-title"></b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
+  <div class="sheet-b" id="sd-body" style="padding-bottom:20px"></div>
+</div>
+<div class="sheet" id="sheet-mday">
+  <div class="sheet-h"><b id="smd-title"></b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
+  <div class="sheet-b" id="smd-body" style="padding-bottom:20px"></div>
+</div>
 <div class="sheet" id="sheet-dsp">
   <div class="sheet-h"><b>上傳配送單</b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
   <div class="sheet-b">
@@ -882,16 +900,25 @@ function setCompanySelects(){
 
 // 司機動作：後端會驗證姓名＋密碼，這裡自動帶上登入時的密碼
 const DRIVER_AUTH_ACTIONS = ['submit','getMyRecords','update','delete','getMyDeductions'];
+const READ_DEDUPE = ['getAccounts','getMyRecords','getPublicSettings','schedMy','schedGet','invGet','getMyDeductions'];
+const apiInflight = {};
 async function apiCall(data) {
   try {
     if (DRIVER_AUTH_ACTIONS.indexOf(data.action) !== -1 && data.pw === undefined) {
       data = Object.assign({}, data, { pw: sessionStorage.getItem('poya_pw') || '' });
     }
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-    return await res.json();
+    // 同一時間送出完全相同的「讀取」請求，只真正送一次（登入時常重複），不影響資料新舊
+    const dk = READ_DEDUPE.indexOf(data.action) !== -1 ? JSON.stringify(data) : null;
+    if (dk && apiInflight[dk]) return JSON.parse(await apiInflight[dk]);
+    const run = (async () => {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+      return JSON.stringify(await res.json());
+    })();
+    if (dk) { apiInflight[dk] = run; run.then(() => { delete apiInflight[dk]; }, () => { delete apiInflight[dk]; }); }
+    return JSON.parse(await run);
   } catch(err) {
     return { error: err.toString() };
   }
@@ -1260,8 +1287,6 @@ function showTab(t,el){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('on'));
   document.getElementById('page-'+t).classList.add('on'); el.classList.add('on');
-  if(t==='records') loadMyRecords();
-  if(t==='calendar') renderCalendar();
   if(t==='salary') loadSalary();
   if(t==='senior-cal') renderSeniorCalendar();
   if(t==='harddrop') renderHardDrop();
@@ -1272,6 +1297,7 @@ function showTab(t,el){
   if(t==='form') { checkSchedPopup(false); renderTripTodo(); }
   if(t==='sched-mgr') renderSchedMgr();
   if(t==='disp-set') dsLoad();
+  if(t==='store-set') dsLoad();
   if(t==='senior-acc'){ const sec=document.getElementById('senior-account-section'); if(sec) sec.style.display=isSenior()?'block':'none'; loadSeniorAccounts(); }
   if(t==='senior-pdf') initSeniorExport();
 }
@@ -1391,6 +1417,8 @@ function updateHardDropTab(){
   if(spt) spt.style.display=isSenior()?'':'none';
   const dst=document.getElementById('disp-set-tab');
   if(dst) dst.style.display=isSenior()?'':'none';
+  const sst=document.getElementById('store-set-tab');
+  if(sst) sst.style.display=isSenior()?'':'none';
   const smt=document.getElementById('sched-mgr-tab');
   if(smt) smt.style.display=isSenior()?'':'none';
   applyGroupUI(curGroup);
@@ -1863,6 +1891,7 @@ function dspMake(s,src){
     route:0, driver:'', count:String((s.stores||[]).length), countManual:false};
 }
 function dspMakeFar(s,src){ const c=dspMake(s,src); c.route=dspFar(c); return c; }
+function dspWait(msg,ms){ dspProg(msg); return new Promise(r=>setTimeout(r,ms)); }
 async function dspPick(inp){
   const files=Array.prototype.slice.call(inp.files||[]); inp.value='';
   if(!files.length||dspBusy) return;
@@ -1872,7 +1901,16 @@ async function dspPick(inp){
     dspProg('辨識中 '+(i+1)+'／'+files.length+'（每張約 5～10 秒）…');
     try{
       const b64=await dspResize(files[i]);
-      const r=await apiCall({action:'dispOcr', ...hdAuth(), image:b64});
+      let r=null;
+      for(let k=0;k<4;k++){
+        if(i>0&&k===0) await dspWait('為了不被 Google 擋，休息 4 秒…',4000);
+        r=await apiCall({action:'dispOcr', ...hdAuth(), image:b64});
+        if(r&&r.error==='OCR_FAIL'&&/rate limit|quota|too many/i.test(String(r.detail||''))&&k<3){
+          await dspWait('Google 說太頻繁，等 '+(8+k*6)+' 秒後自動重試（第 '+(k+1)+' 次）…',(8+k*6)*1000);
+          dspProg('辨識中 '+(i+1)+'／'+files.length+'…'); continue;
+        }
+        break;
+      }
       if(r&&r.success){
         const list=r.sheets||[];
         if(!list.length) notes.push('第 '+(i+1)+' 張照片沒有讀到單子，請重拍，或用「手動新增一張單子」。');
@@ -2003,7 +2041,7 @@ async function dspSave(){
 /* ===== 店舖明細管理 ===== */
 let stEdit=null;
 function stRender(){
-  const box=document.getElementById('st-list'); if(!box) return;
+  const box=document.getElementById("stm-list"); if(!box) return;
   const all=scCtx.stores||[], q=(scV('st-q')||'').trim();
   const list=all.filter(x=>!q||x.no.indexOf(q)>=0||x.name.indexOf(q)>=0);
   const shown=list.slice(0,40);
@@ -2121,19 +2159,81 @@ function scCard(e, withAck){
   } else if(!(e.tasks||[]).length){ h+='<div style="font-size:12px;color:var(--sub);margin-top:6px">這天有行程，不需要特別分工</div>'; }
   if(others.length) h+='<div class="sc-others"><b>其他人：</b>'+others.map(x=>sxEsc(x.who)+'－'+sxEsc(x.trip?x.store:x.task)).join('　')+'</div>';
   if(withAck&&e.needsAck) h+='<button class="btn btn-primary" style="margin-top:10px" onclick="scAckOne(\''+sxEsc(e.id)+'\')">✅ 我知道了</button>';
-  if(withAck&&unrep&&e.date<=today) h+='<button class="btn btn-outline" style="margin-top:8px" onclick="goReportDate(\''+e.date+'\')">📝 去回報</button>';
+  if(withAck&&unrep&&e.date<=today) h+='<button class="btn btn-outline" style="margin-top:8px" onclick="closeSheet();goReportDate(\''+e.date+'\')">📝 去回報</button>';
   return h+'</div>';
 }
 async function scAckOne(id){
   const r=await apiCall({action:'schedAck', ...hdAuth(), ids:[id]});
   if(r.success){ toast('✅ 已確認'); renderSched(); } else toast('❌ '+(r.error||'失敗'));
 }
-function scMonth(d){ scMonth0+=d; if(scMonth0<0){scMonth0=11;scYear--;} if(scMonth0>11){scMonth0=0;scYear++;} scSel=''; renderSched(); }
+function scMonth(d){ scMonth0+=d; if(scMonth0<0){scMonth0=11;scYear--;} if(scMonth0>11){scMonth0=0;scYear++;} scSel=''; scEvents=[]; closeSheet(); renderSched(); }
+function scPrefix(){ return scYear+'-'+String(scMonth0+1).padStart(2,'0'); }
+function scAttMap(){
+  const pre=scPrefix(), m={};
+  getRecords().forEach((r,idx)=>{ const ds=String(r.date||'').substring(0,10); if(ds.substring(0,7)===pre) (m[ds]=m[ds]||[]).push({r,idx}); });
+  return m;
+}
+function recordCardHTML(r,realIdx){
+  let rows='';
+  for(let n=1;n<=ROUTE_COUNT;n++){
+    if(r['r'+n]){
+      let val=r['r'+n];
+      if(r['a'+n]) val+='（'+r['a'+n]+'）';
+      if(r['c'+n]) val+=' '+r['c'+n]+'間';
+      if(r['t'+n]) val+=' ['+r['t'+n]+']';
+      rows+='<div class="record-row"><span class="lbl">趟次'+n+'</span><span class="val">'+sxEsc(val)+'</span></div>';
+    }
+  }
+  if(r.transfer) rows+='<div class="record-row"><span class="lbl">轉倉</span><span class="val">'+sxEsc(r.transfer)+'次</span></div>';
+  if(r.factory) rows+='<div class="record-row"><span class="lbl">廠提</span><span class="val">'+sxEsc(r.factory)+(r.factoryCount?'（'+sxEsc(r.factoryCount)+'間）':'')+(r.factoryTon?' ['+sxEsc(r.factoryTon)+']':'')+'</span></div>';
+  if(r.plate) rows+='<div class="record-row"><span class="lbl">車牌</span><span class="val">'+sxEsc(r.plate)+'</span></div>';
+  return '<div class="record-card"><div class="record-date">📅 '+sxEsc(r.date)+'</div>'+rows+'<div class="record-actions"><button class="btn btn-edit" onclick="openEdit('+realIdx+')">✏️ 修改</button><button class="btn btn-danger" onclick="deleteRecord('+realIdx+')">🗑️ 刪除</button></div></div>';
+}
+function scStatsRender(){
+  const el=document.getElementById('sc-stats'); if(!el) return;
+  const am=scAttMap(); let n=0,trips=0,tr=0;
+  Object.keys(am).forEach(ds=>am[ds].forEach(o=>{ n++; tr+=parseInt(o.r.transfer)||0; for(let k=1;k<=ROUTE_COUNT;k++){ if(o.r['r'+k]) trips++; } if(o.r.factory&&o.r.factory!=='無') trips++; }));
+  el.innerHTML='<div class="stats-row"><div class="stat-box"><div class="stat-num" style="color:var(--pink)">'+n+'</div><div class="stat-lbl">當月出勤天</div></div><div class="stat-box"><div class="stat-num" style="color:var(--orange)">'+trips+'</div><div class="stat-lbl">當月趟數</div></div><div class="stat-box"><div class="stat-num" style="color:var(--green)">'+tr+'</div><div class="stat-lbl">當月轉倉</div></div></div>';
+}
+const SC_TYPE_ORDER=['配送','進貨','回收','其他'];
+function scEvPending(e,today){
+  if(e.needsAck) return true;
+  return (e.myTasks||[]).some(x=>x.trip&&!x.reported&&e.date<=today);
+}
+function scDrawGrid(){
+  const grid=document.getElementById('sc-grid'); if(!grid) return;
+  const pre=scPrefix(), am=scAttMap(), by={}, today=localDateStr(0);
+  scEvents.forEach(e=>{ if(String(e.date).substring(0,7)===pre) (by[e.date]=by[e.date]||[]).push(e); });
+  const first=new Date(scYear,scMonth0,1).getDay(), days=new Date(scYear,scMonth0+1,0).getDate();
+  let h=''; for(let i=0;i<first;i++) h+='<div class="cal-day empty-day"></div>';
+  for(let d=1;d<=days;d++){
+    const ds=pre+'-'+String(d).padStart(2,'0');
+    const list=by[ds]||[], att=!!am[ds];
+    const types=SC_TYPE_ORDER.filter(t=>list.some(e=>(SC_TYPE_ORDER.indexOf(e.type)<0?'其他':e.type)===t));
+    const dots=types.map(t=>'<i style="background:'+(SC_COL[t]||'#888')+'"></i>').join('');
+    const pend=list.some(e=>scEvPending(e,today));
+    h+='<div class="cal-day'+(ds===today?' today':'')+(att?' has-record':'')+'"'+((att||list.length)?' onclick="scPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(pend?'<div class="cal-pend">⏳</div>':'')+'</div>';
+  }
+  grid.innerHTML=h;
+}
+function scDayOpen(){ const s=document.getElementById('sheet-day'); return !!(s&&s.classList.contains('open')); }
+function scFillDay(){
+  if(!scSel) return;
+  document.getElementById('sd-title').textContent='📅 '+scDateLabel(scSel);
+  const att=scAttMap()[scSel]||[], evs=scEvents.filter(e=>e.date===scSel);
+  let h='';
+  if(att.length) h+='<div class="sd-h">🚛 我的出勤紀錄</div>'+att.map(o=>recordCardHTML(o.r,o.idx)).join('');
+  if(evs.length) h+='<div class="sd-h">📋 當天的任務</div>'+evs.map(e=>scCard(e,true)).join('');
+  if(!h) h='<div class="empty" style="padding:14px">這天沒有資料</div>';
+  document.getElementById('sd-body').innerHTML=h;
+}
+function scAfterRec(){ if(!scYear||!document.getElementById('sc-grid')) return; scStatsRender(); scDrawGrid(); if(scDayOpen()) scFillDay(); }
 async function renderSched(){
   if(!scYear){ const n=new Date(); scYear=n.getFullYear(); scMonth0=n.getMonth(); }
   document.getElementById('sc-label').textContent=(scYear-1911)+'年'+(scMonth0+1)+'月';
   document.getElementById('sc-head').innerHTML=SC_WD.map(x=>'<div style="text-align:center;font-size:11px;color:var(--sub);font-weight:700">'+x+'</div>').join('');
-  const up=document.getElementById('sc-upcoming'), grid=document.getElementById('sc-grid');
+  scStatsRender(); scDrawGrid();
+  const up=document.getElementById('sc-upcoming');
   up.innerHTML='<div style="text-align:center;color:var(--sub);padding:14px">🔄 載入中...</div>';
   try {
     const r=await apiCall({action:'schedMy', ...hdAuth(), year:scYear, month:scMonth0+1});
@@ -2141,25 +2241,11 @@ async function renderSched(){
     scEvents=r.events||[]; scTrips=r.trips||[]; scOverdue=r.overdue||[];
     setSchedDot((r.pending||[]).length>0||scOverdue.length>0); renderTripTodo();
     up.innerHTML=(r.upcoming||[]).length?r.upcoming.map(e=>scCard(e,true)).join(''):'<div class="empty" style="padding:14px">接下來 7 天沒有行程</div>';
-    const by={}; scEvents.forEach(e=>{(by[e.date]=by[e.date]||[]).push(e);});
-    const first=new Date(scYear,scMonth0,1).getDay(), days=new Date(scYear,scMonth0+1,0).getDate();
-    let h=''; for(let i=0;i<first;i++) h+='<div class="cal-day empty-day"></div>';
-    for(let d=1;d<=days;d++){
-      const ds=scYear+'-'+String(scMonth0+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-      const list=by[ds]||[]; const mine=list.some(e=>e.hasMine);
-      const dots=list.slice(0,4).map(e=>'<i style="background:'+(SC_COL[e.type]||'#888')+'"></i>').join('');
-      h+='<div class="cal-day'+(ds===r.today?' today':'')+(mine?' has-record':'')+'" onclick="scPick(\''+ds+'\')"><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div></div>';
-    }
-    grid.innerHTML=h; scShowDetail();
+    scDrawGrid(); if(scDayOpen()) scFillDay();
   } catch(e){ up.innerHTML='<div style="text-align:center;color:var(--sub);padding:14px">❌ 連線失敗</div>'; }
 }
-function scPick(ds){ scSel=ds; scShowDetail(); const el=document.getElementById('sc-detail'); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
-function scShowDetail(){
-  const el=document.getElementById('sc-detail'); if(!el) return;
-  if(!scSel){ el.innerHTML=''; return; }
-  const list=scEvents.filter(e=>e.date===scSel);
-  el.innerHTML='<div class="card"><div class="card-title">'+scDateLabel(scSel)+'</div>'+(list.length?list.map(e=>scCard(e,true)).join(''):'<div class="empty" style="padding:14px">這天沒有行程</div>')+'</div>';
-}
+function scPick(ds){ scSel=ds; scFillDay(); openSheet('sheet-day'); }
+function scShowDetail(){ if(scDayOpen()) scFillDay(); }
 /* 登入後跳窗提醒 */
 let scPending=[], scPopupAt=0, scTrips=[], scOverdue=[], schedSlots={};
 async function checkSchedPopup(force){
@@ -2247,12 +2333,12 @@ function schedPopupLater(){ document.getElementById('sched-popup').classList.rem
 
 /* ===== 行程管理（幹部） ===== */
 let scmYear=0, scmMonth0=0, scmNames=[], scmEvents=[];
-function scmMonth(d){ scmMonth0+=d; if(scmMonth0<0){scmMonth0=11;scmYear--;} if(scmMonth0>11){scmMonth0=0;scmYear++;} renderSchedMgr(); }
+function scmMonth(d){ closeSheet(); scmEvents=[]; scmMonth0+=d; if(scmMonth0<0){scmMonth0=11;scmYear--;} if(scmMonth0>11){scmMonth0=0;scmYear++;} renderSchedMgr(); }
 async function renderSchedMgr(){
   if(!scmYear){ const n=new Date(); scmYear=n.getFullYear(); scmMonth0=n.getMonth(); }
   document.getElementById('scm-label').textContent=(scmYear-1911)+'年'+(scmMonth0+1)+'月';
   const box=document.getElementById('scm-list');
-  box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
+  if(!scmEvents.length) box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   try {
     const r=await apiCall({action:'schedGet', ...hdAuth(), year:scmYear, month:scmMonth0+1});
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
@@ -2260,7 +2346,20 @@ async function renderSchedMgr(){
     const od=document.getElementById('scm-overdue');
     od.innerHTML=(r.overdue||[]).length?'<div class="card" style="border:1.5px solid #e74c3c"><div class="card-title" style="color:#e74c3c">⚠️ 逾期未回報（近 30 天）</div><div style="font-size:13px;line-height:1.8">'
       +r.overdue.map(x=>scDateLabel(x.date)+' '+sxEsc(x.title)+'｜'+sxEsc(x.store)+'－<b>'+sxEsc(x.name)+'</b>').join('<br>')+'</div></div>':'';
-    box.innerHTML=scmEvents.length?scmEvents.map(e=>{
+    scmRenderCards(); scmRenderCal(); if(scmDayOpen()) scmFillDay();
+  } catch(e){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ 連線失敗</div>'; }
+}
+let scmCat='', scmSel='';
+function scmEvType(e){ return SC_TYPE_ORDER.indexOf(e.type)<0?'其他':e.type; }
+function scmPending(e){
+  let p=false;
+  if(e.type!=='配送') (e.status||[]).forEach(x=>{ if(!x.ack) p=true; });
+  (e.trips||[]).forEach(t=>(t.status||[]).forEach(x=>{ if(!x.reported) p=true; }));
+  return p;
+}
+function scmList(cat){ return scmEvents.filter(e=>!cat||scmEvType(e)===cat); }
+function scmEventHTML(e){
+
       const tasks=(e.tasks||[]).map(x=>(x.who==='全員'?'👥 全員':'👤 '+sxEsc(x.who))+'：'+(x.trip?'🚚 <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）':'')+(x.trip&&x.task!==x.store+' '+x.count+'間'&&e.type==='回收'?' ♻️ 回收：':(x.trip&&e.type==='配送'?' 🧾 ':''))+sxEsc(x.trip&&x.task===x.store+' '+x.count+'間'?'':x.task)+(x.plate?' 🚗'+sxEsc(x.plate):'')).join('<br>');
       const st=e.type==='配送'?'':(e.status||[]).map(x=>'<span style="display:inline-block;margin:2px 8px 2px 0;font-size:12px">'+sxEsc(x.name)+' '+(x.ack?'✅':'⏳')+'</span>').join('');
       const tr=(e.trips||[]).map(t=>'<div style="font-size:12px;margin-top:2px">🚚 '+sxEsc(t.store)+'：'+t.status.map(x=>sxEsc(x.name)+(x.reported?'✅':'⏳')).join(' ')+'</div>').join('');
@@ -2269,10 +2368,44 @@ async function renderSchedMgr(){
         +(tasks?'<div class="sc-my" style="font-size:13px">'+tasks+'</div>':'<div style="font-size:12px;color:var(--sub);margin-top:6px">（無分工，只通知）</div>')
         +(st?'<div style="margin-top:6px"><span style="font-size:11px;color:var(--sub)">確認：</span>'+st+'</div>':'')
         +(tr?'<div style="margin-top:4px"><span style="font-size:11px;color:var(--sub)">回報：</span>'+tr+'</div>':'')
-        +'<div class="sheet-tools" style="margin-top:8px;padding-top:6px;justify-content:flex-end;gap:14px"><button type="button" onclick="openSchedSheet(\'\',\''+sxEsc(e.date)+'\')">➕ 同日再派</button>'+(e.type==='配送'?'':'<button type="button" onclick="openSchedSheet(\''+sxEsc(e.id)+'\')">✏️ 修改</button>')+'<button type="button" class="dang" onclick="scDelete(\''+sxEsc(e.id)+'\')">🗑️ 刪除</button></div></div>';
-    }).join(''):'<div class="empty" style="padding:24px">這個月還沒有行程，按右下角「＋ 新增行程」</div>';
-  } catch(e){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ 連線失敗</div>'; }
+        +'<div class="sheet-tools" style="margin-top:8px;padding-top:6px;justify-content:flex-end;gap:14px"><button type="button" onclick="closeSheet();openSchedSheet(\'\',\''+sxEsc(e.date)+'\')">➕ 同日再派</button>'+(e.type==='配送'?'':'<button type="button" onclick="closeSheet();openSchedSheet(\''+sxEsc(e.id)+'\')">✏️ 修改</button>')+'<button type="button" class="dang" onclick="scDelete(\''+sxEsc(e.id)+'\')">🗑️ 刪除</button></div></div>';
+    }
+function scmRenderCards(){
+  const box=document.getElementById('scm-cards'); if(!box) return;
+  const cards=[{k:'',l:'全部',c:'#e8317a'},{k:'配送',l:'每日配送',c:SC_COL['配送']},{k:'進貨',l:'進貨',c:SC_COL['進貨']},{k:'回收',l:'回收',c:SC_COL['回收']},{k:'其他',l:'其他',c:SC_COL['其他']}];
+  let h='';
+  cards.forEach(c=>{
+    const evs=scmList(c.k); if(c.k==='其他'&&!evs.length) return;
+    const pend=evs.filter(scmPending).length, on=scmCat===c.k;
+    h+='<div class="scf" style="border-color:'+(on?c.c:'var(--border)')+';'+(on?'background:'+c.c+'14':'')+'" onclick="scmSetFilter(\''+c.k+'\')"><b><span class="scf-dot" style="background:'+c.c+'"></span>'+c.l+'</b><div class="s">'+evs.length+' 筆'+(pend?' ⏳'+pend:'')+'</div></div>';
+  });
+  box.innerHTML='<div class="scf-cards">'+h+'</div>';
 }
+function scmSetFilter(k){ scmCat=(scmCat===k)?'':k; scmRenderCards(); scmRenderCal(); }
+function scmRenderCal(){
+  const box=document.getElementById('scm-list'); if(!box) return;
+  const pre=scmYear+'-'+String(scmMonth0+1).padStart(2,'0'), evs=scmList(scmCat), by={};
+  evs.forEach(e=>{ (by[e.date]=by[e.date]||[]).push(e); });
+  const first=new Date(scmYear,scmMonth0,1).getDay(), days=new Date(scmYear,scmMonth0+1,0).getDate(), today=localDateStr(0);
+  let g=SC_WD.map(x=>'<div style="text-align:center;font-size:11px;color:var(--sub);font-weight:700">'+x+'</div>').join('');
+  for(let i=0;i<first;i++) g+='<div class="cal-day empty-day"></div>';
+  for(let d=1;d<=days;d++){
+    const ds=pre+'-'+String(d).padStart(2,'0'), L=by[ds]||[];
+    const types=SC_TYPE_ORDER.filter(t=>L.some(e=>scmEvType(e)===t));
+    const dots=types.map(t=>'<i style="background:'+(SC_COL[t]||'#888')+'"></i>').join('');
+    g+='<div class="cal-day'+(ds===today?' today':'')+(L.length?' has-record':'')+'"'+(L.length?' onclick="scmPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(L.some(scmPending)?'<div class="cal-pend">⏳</div>':'')+'</div>';
+  }
+  const legend=['配送','進貨','回收'].concat(scmList('其他').length?['其他']:[]).map(t=>'<span style="margin-right:10px"><span class="scf-dot" style="background:'+SC_COL[t]+'"></span>'+t+'</span>').join('');
+  box.innerHTML='<div class="card"><div style="font-size:12px;margin-bottom:8px">'+(scmCat?'<b>只看：'+scmCat+'</b>　':'')+legend+'</div><div class="cal-grid">'+g+'</div>'+(evs.length?'':'<div class="empty" style="padding:14px">這個月還沒有行程，按右下角「＋ 派任務」</div>')+'</div>';
+}
+function scmDayOpen(){ const s=document.getElementById('sheet-mday'); return !!(s&&s.classList.contains('open')); }
+function scmFillDay(){
+  const evs=scmList(scmCat).filter(e=>e.date===scmSel);
+  if(!evs.length){ closeSheet(); return; }
+  document.getElementById('smd-title').textContent='📅 '+scDateLabel(scmSel)+(scmCat?'・'+scmCat:'');
+  document.getElementById('smd-body').innerHTML=evs.map(scmEventHTML).join('');
+}
+function scmPick(ds){ scmSel=ds; scmFillDay(); openSheet('sheet-mday'); }
 let scmKnown={}, scmHints=[];
 const SC_TONS=['11噸','6.5噸','3.5噸'], SC_ITYPES=['板','籠','烏龜車','油托'];
 const SC_WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
@@ -3137,6 +3270,7 @@ function exportPDF(){
 
 // 紀錄
 function loadMyRecords(){
+  scAfterRec();
   const rawAll=getRecords(); // 原始順序（用於 index 操作）
   const all=rawAll.slice().reverse(); // 反序顯示用
   const y=recordYear, m=recordMonth;
