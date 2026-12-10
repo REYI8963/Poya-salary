@@ -246,6 +246,18 @@
   </div>
 
   <!-- 帳號管理 (管理員+幹部) -->
+  <div class="page" id="page-supp">
+    <div class="card">
+      <div class="card-title">🧑‍🔧 支援人員</div>
+      <div style="font-size:12px;color:#888;line-height:1.6;margin-bottom:8px">不是常態來的人，沒有系統帳號、收不到通知。幹部派進貨時可以選，姓名、車牌、手機會放進公告。</div>
+      <div id="supp-list"></div>
+      <div style="margin-top:10px;font-weight:700;font-size:13px">新增支援人員</div>
+      <input type="text" id="supp-n" placeholder="姓名" autocomplete="off" style="margin-top:6px">
+      <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="supp-p" placeholder="車牌" autocomplete="off" style="flex:1;min-width:0"><input type="tel" id="supp-h" placeholder="手機" autocomplete="off" style="flex:1;min-width:0"></div>
+      <button class="btn btn-primary" style="margin-top:10px" onclick="suppAdd()">＋ 新增</button>
+    </div>
+  </div>
+
   <div class="page" id="page-accounts">
     <div class="card" id="admin-pw-section">
       <div class="card-title">管理員設定</div>
@@ -350,6 +362,19 @@
   </div>
 
   <!-- 庫存 -->
+  <div class="page" id="page-sched">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <button class="cal-nav" onclick="schedMonthGo(-1)">‹</button>
+        <div id="sched-label" style="font-weight:800"></div>
+        <button class="cal-nav" onclick="schedMonthGo(1)">›</button>
+      </div>
+      <div style="font-size:12px;color:#888;line-height:1.6">只供查看（行程由幹部新增）。確認：✅＝司機已按「我知道了」。回報：✅＝已送出那一趟的回報　⏳＝還沒回報</div>
+    </div>
+    <div id="sched-overdue"></div>
+    <div id="sched-list"></div>
+  </div>
+
   <div class="page" id="page-inventory">
     <div id="inv-alert"></div>
     <div class="card">
@@ -1079,6 +1104,65 @@ const EXPENSE_WORDS = {
 const EXPENSE_ICONS = {'車輛費用':'🚗','規費稅金':'📋','總務雜支':'🏢','其他':'📦'};
 let expenseCache = null;
 
+var suppList=[], suppArm='';
+async function loadSupp(){
+  var n=new Date();
+  var r=await apiCall({action:'schedGet', password:adminPw, year:n.getFullYear(), month:n.getMonth()+1});
+  if(!r || !r.success){ document.getElementById('supp-list').innerHTML='<div style="color:#888;padding:12px">❌ '+escHtml((r&&r.error)||'無法載入')+'</div>'; return; }
+  suppList=r.support||[]; renderSupp();
+}
+function renderSupp(){
+  document.getElementById('supp-list').innerHTML=suppList.map(function(m,i){
+    var arm=suppArm===m.name;
+    return '<div style="border:1px solid #f0d5e0;border-radius:12px;padding:10px;margin-bottom:8px" data-i="'+i+'"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="text" class="sp-n" value="'+escHtml(m.name)+'" style="flex:1;min-width:0" onchange="suppSaveRow('+i+')"><button style="flex:0 0 '+(arm?60:34)+'px;height:34px;border:none;border-radius:'+(arm?'10px':'50%')+';background:'+(arm?'#e74c3c':'#fde4ef')+';color:'+(arm?'#fff':'#e8317a')+';cursor:pointer" onclick="suppDel('+i+')">'+(arm?'確定':'✕')+'</button></div>'
+      +'<div style="display:flex;gap:8px"><input type="text" class="sp-p" value="'+escHtml(m.plate)+'" placeholder="車牌" style="flex:1;min-width:0" onchange="suppSaveRow('+i+')"><input type="tel" class="sp-h" value="'+escHtml(m.phone)+'" placeholder="手機" style="flex:1;min-width:0" onchange="suppSaveRow('+i+')"></div></div>';
+  }).join('')||'<div style="color:#888;padding:12px">還沒有支援人員</div>';
+}
+async function suppCall(payload,msg){
+  var r=await apiCall(Object.assign({password:adminPw},payload));
+  if(r && r.success){ suppList=r.support||[]; suppArm=''; renderSupp(); toast(msg); return true; }
+  toast('❌ '+((r&&r.error)||'失敗')); renderSupp(); return false;
+}
+async function suppAdd(){
+  var name=document.getElementById('supp-n').value.trim(); if(!name){ toast('⚠️ 請輸入姓名'); return; }
+  var ok=await suppCall({action:'suppSave', suppName:name, plate:document.getElementById('supp-p').value.trim(), phone:document.getElementById('supp-h').value.trim()},'✅ 已新增 '+name);
+  if(ok){ document.getElementById('supp-n').value=''; document.getElementById('supp-p').value=''; document.getElementById('supp-h').value=''; }
+}
+function suppSaveRow(i){
+  var card=document.querySelector('#supp-list [data-i="'+i+'"]'), old=suppList[i]; if(!card||!old) return;
+  var name=card.querySelector('.sp-n').value.trim(); if(!name){ toast('⚠️ 姓名不能空白'); renderSupp(); return; }
+  suppCall({action:'suppSave', oldSuppName:old.name, suppName:name, plate:card.querySelector('.sp-p').value.trim(), phone:card.querySelector('.sp-h').value.trim()},'✅ 已更新');
+}
+function suppDel(i){
+  var m=suppList[i]; if(!m) return;
+  if(suppArm!==m.name){ suppArm=m.name; renderSupp(); return; }
+  suppCall({action:'suppDelete', suppName:m.name},'🗑️ 已移除 '+m.name);
+}
+var schedY=0, schedM=0;
+function schedMonthGo(d){ schedM+=d; if(schedM<0){schedM=11;schedY--;} if(schedM>11){schedM=0;schedY++;} loadSched(); }
+async function loadSched(){
+  if(!schedY){ var n=new Date(); schedY=n.getFullYear(); schedM=n.getMonth(); }
+  document.getElementById('sched-label').textContent=(schedY-1911)+'年'+(schedM+1)+'月';
+  var box=document.getElementById('sched-list');
+  box.innerHTML='<div style="text-align:center;color:#888;padding:20px">🔄 載入中...</div>';
+  var r=await apiCall({action:'schedGet', password:adminPw, year:schedY, month:schedM+1});
+  if(!r || !r.success){ box.innerHTML='<div style="text-align:center;color:#888;padding:20px">❌ '+escHtml((r&&r.error)||'無法載入')+'</div>'; return; }
+  var od=document.getElementById('sched-overdue');
+  od.innerHTML=(r.overdue&&r.overdue.length)?'<div class="card" style="border:1.5px solid #e74c3c"><div style="font-weight:800;color:#e74c3c;margin-bottom:6px">⚠️ 逾期未回報（近 30 天）</div><div style="font-size:13px;line-height:1.8">'+r.overdue.map(function(x){ var q=x.date.split('-'); return Number(q[1])+'/'+Number(q[2])+' '+escHtml(x.title)+'｜'+escHtml(x.store)+'－<b>'+escHtml(x.name)+'</b>'; }).join('<br>')+'</div></div>':'';
+  var wd=['日','一','二','三','四','五','六'], col={'進貨':'#f47920','回收':'#3aaa35','其他':'#1a73e8'};
+  if(!r.events.length){ box.innerHTML='<div style="text-align:center;color:#888;padding:24px">這個月沒有行程</div>'; return; }
+  box.innerHTML=r.events.map(function(e){
+    var p=e.date.split('-').map(Number), dt=new Date(p[0],p[1]-1,p[2]);
+    var tl=e.type==='回收'?(e.time1?escHtml(e.time1)+' 過後可回收':''):(e.type==='進貨'?[e.time1?'開始下貨 '+escHtml(e.time1):'',e.time2?'第一車到店 '+escHtml(e.time2):''].filter(Boolean).join('　'):'');
+    var tasks=e.tasks.map(function(x){ return (x.who==='全員'?'👥 全員':'👤 '+escHtml(x.who))+'：'+(x.trip?'🚚 <b>'+escHtml(x.store)+'</b>（'+escHtml(x.area)+'・'+escHtml(x.ton)+'・'+escHtml(x.count)+'間）':escHtml(x.task))+(x.plate?' 🚗'+escHtml(x.plate):''); }).join('<br>');
+    var tr=(e.trips||[]).map(function(t){ return '<div style="font-size:12px;margin-top:2px">🚚 '+escHtml(t.store)+'：'+t.status.map(function(x){ return escHtml(x.name)+(x.reported?'✅':'⏳'); }).join(' ')+'</div>'; }).join('');
+    var st=e.status.map(function(x){ return '<span style="display:inline-block;margin:2px 8px 2px 0;font-size:12px">'+escHtml(x.name)+' '+(x.ack?'✅':'⏳')+'</span>'; }).join('');
+    return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div style="font-weight:800"><span style="background:'+(col[e.type]||'#888')+';color:#fff;border-radius:99px;padding:2px 9px;font-size:11px">'+escHtml(e.type)+'</span> '+escHtml(e.title)+'</div><div style="font-size:12px;color:#888;white-space:nowrap">'+p[1]+'/'+p[2]+'（'+wd[dt.getDay()]+'）</div></div>'
+      +(e.place?'<div style="font-size:12px;color:#888;margin-top:4px">📍 '+escHtml(e.place)+'</div>':'')+(e.note?'<div style="font-size:12px;color:#888">📝 '+escHtml(e.note)+'</div>':'')+(tl?'<div style="font-size:12px;color:#888">⏰ '+tl+'</div>':'')
+      +(tasks?'<div style="background:#fff0f6;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px;line-height:1.7">'+tasks+'</div>':'<div style="font-size:12px;color:#888;margin-top:6px">（無分工，只通知）</div>')
+      +(st?'<div style="margin-top:6px"><span style="font-size:11px;color:#888">確認：</span>'+st+'</div>':'')+(tr?'<div style="margin-top:4px"><span style="font-size:11px;color:#888">回報：</span>'+tr+'</div>':'')+'</div>';
+  }).join('');
+}
 function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* ===== 庫存 ===== */
 function foldSet(id, open) { const c = document.getElementById(id); if (c) c.classList.toggle('open', !!open); }
@@ -1548,11 +1632,13 @@ function buildTabs() {
     {id:'overview', g:'co', label:'📈 收支概況'},
     {id:'revenue', g:'co', label:'📊 本月收入'},
     {id:'salary', g:'dr', label:'\u{1F4B0} \u85AA\u8CC7\u6982\u6CC1'},
+    {id:'sched', g:'dr', label:'🗓️ 行程'},
     {id:'calendar', g:'dr', label:'\u{1F4C5} \u51FA\u52E4\u6708\u66C6'},
     {id:'expense', g:'ac', label:'💸 本月支出／零用金'},
     {id:'inventory', g:'ac', label:'📦 庫存<span class="rd" id="inv-rd"></span>'},
     {id:'freight', g:'sys', label:'\u{1F69B} \u904B\u8CBB\u8A2D\u5B9A'},
     {id:'rates', g:'sys', label:'\u2699\uFE0F \u85AA\u8CC7\u8A2D\u5B9A'},
+    {id:'supp', g:'sys', label:'🧑‍🔧 支援人員'},
     {id:'accounts', g:'sys', label:'\u{1F464} \u5E33\u865F\u7BA1\u7406'},
     {id:'cleanup', g:'sys', label:'\u{1F5D1}\uFE0F \u8CC7\u6599\u6E05\u7406'},
   ];
@@ -1609,6 +1695,8 @@ function showTab(t,el) {
   if(t==='revenue') loadRevenue();
   if(t==='expense') loadExpenses();
   if(t==='inventory') loadInventory();
+  if(t==='sched') loadSched();
+  if(t==='supp') loadSupp();
   if(t==='salary') loadSalary();
   if(t==='calendar') renderCalendar();
   if(t==='freight') loadFreightSettings();
