@@ -206,6 +206,8 @@
   .cal-day.sunday { background:#fff0f0; }
   .cal-day.today { border-color:var(--pink); border-width:2px; }
   .cal-day.has-record { background:var(--pink-ll); border-color:var(--pink); }
+  .cal-cnt { font-size:9px; line-height:1.2; color:var(--pink); font-weight:700; white-space:nowrap; }
+  .cal-cnt.x { color:#8e44ad; }
   .cal-day-num { font-size:11px; font-weight:600; color:var(--text); }
   .cal-day.sunday .cal-day-num { color:#e74c3c; }
   .cal-trip { font-size:9px; color:var(--pink); font-weight:700; margin-top:2px; line-height:1.2; }
@@ -402,7 +404,7 @@
       </div>
       <div class="cal-grid" id="sc-head"></div>
       <div class="cal-grid" id="sc-grid"></div>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.8"><span style="color:#2980b9">●</span> 配送　<span style="color:#f47920">●</span> 進貨　<span style="color:#3aaa35">●</span> 回收　<span style="color:#1a73e8">●</span> 其他<br>粉紅底＝這天有出勤紀錄　⏳＝還沒回報／確認<br>點有顏色或粉紅底的日期，看當天的出勤紀錄和任務</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.8"><span style="color:#2980b9">●</span> 配送　<span style="color:#f47920">●</span> 進貨　<span style="color:#3aaa35">●</span> 回收　<span style="color:#1a73e8">●</span> 其他<br>粉紅底＝這天有出勤紀錄　🚛＝趟次　🔄＝轉倉（不計入趟次）　⏳＝還沒回報／確認<br>點有顏色或粉紅底的日期，看當天的出勤紀錄和任務</div>
     </div>
   </div>
 
@@ -908,6 +910,7 @@ async function apiCall(data) {
       data = Object.assign({}, data, { pw: sessionStorage.getItem('poya_pw') || '' });
     }
     // 同一時間送出完全相同的「讀取」請求，只真正送一次（登入時常重複），不影響資料新舊
+    if (SWR_READS.indexOf(data.action) === -1 && ['getAccounts','getMyRecords','getHardDrops','dispOcr','login'].indexOf(data.action) === -1) { SWR = {}; SWR_GEN++; }
     const dk = READ_DEDUPE.indexOf(data.action) !== -1 ? JSON.stringify(data) : null;
     if (dk && apiInflight[dk]) return JSON.parse(await apiInflight[dk]);
     const run = (async () => {
@@ -922,6 +925,37 @@ async function apiCall(data) {
   } catch(err) {
     return { error: err.toString() };
   }
+}
+/* ===== 讀取快取（先秒顯示上次資料，背景更新；自己一有寫入就全部作廢，不會看到舊的）===== */
+const SWR_READS=['seniorGetTripSummary','seniorGetExpenses','seniorGetAllRecords','schedMy','schedGet','invGet','getMyDeductions','getPublicSettings'];
+let SWR={}, SWR_GEN=0;
+function swrKey(q){ const o=Object.assign({},q); delete o.pw; delete o.authPw; return JSON.stringify(o); }
+async function apiSwr(q, again){
+  const k=swrKey(q), c=SWR[k], g=SWR_GEN;
+  if(c){
+    if(Date.now()-c.t>3000){
+      apiCall(q).then(r=>{ if(r&&r.success&&g===SWR_GEN){ const old=JSON.stringify(c.r), nw=JSON.stringify(r); SWR[k]={r:r,t:Date.now()}; if(old!==nw&&again) again(); } });
+    }
+    return JSON.parse(JSON.stringify(c.r));
+  }
+  const r=await apiCall(q);
+  if(r&&r.success&&g===SWR_GEN) SWR[k]={r:JSON.parse(JSON.stringify(r)),t:Date.now()};
+  return r;
+}
+function swrWarm(){
+  if(!currentUser) return;
+  const n=new Date(), y=n.getFullYear(), m=n.getMonth()+1;
+  const jobs=[];
+  if(isSenior()){
+    jobs.push(Object.assign({action:'seniorGetTripSummary', year:y, month:m, company:''}, sAuth()));
+    jobs.push(Object.assign({action:'schedGet'}, hdAuth(), {year:y, month:m}));
+    jobs.push(Object.assign({action:'seniorGetExpenses'}, hdAuth(), {year:y, month:m}));
+    jobs.push(Object.assign({action:'invGet'}, hdAuth(), {year:y, month:m}));
+  }
+  jobs.push(Object.assign({action:'schedMy'}, hdAuth(), {year:y, month:m}));
+  jobs.push({action:'getMyDeductions', name:currentUser, year:y, month:m});
+  jobs.push({action:'getPublicSettings'});
+  jobs.forEach((q,i)=>setTimeout(()=>{ apiSwr(q,null); },i*250));
 }
 const AREAS = ['雲林','嘉義','台南','高雄'];
 const ROUTE_COLORS = ['#e8317a','#f47920','#3aaa35','#9b59b6','#1a73e8','#e67e22'];
@@ -1203,6 +1237,7 @@ function showApp(){
   lastTabOf={};
   goGroup('report');
   setTimeout(()=>checkSchedPopup(true),600);
+  setTimeout(swrWarm,900);
 }
 function doLogin(){
   const name=document.getElementById('login-name').value;
@@ -1550,12 +1585,12 @@ async function renderSeniorTrips(){
   const list=document.getElementById('st-list'), sum=document.getElementById('st-sum');
   list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>'; sum.innerHTML='';
   try {
-    const r=await apiCall(Object.assign({action:'seniorGetTripSummary', year:stYear, month:stMonth0+1, company:stCo}, sAuth()));
+    const r=await apiSwr(Object.assign({action:'seniorGetTripSummary', year:stYear, month:stMonth0+1, company:stCo}, sAuth()), renderSeniorTrips);
     if(!r.success){ list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     const arr=r.list||[];
     if(!arr.length){ list.innerHTML='<div class="empty" style="padding:20px">這個月沒有出勤紀錄</div>'; return; }
     const money=n=>'$'+Number(n).toLocaleString('zh-TW');
-    sum.innerHTML='<div style="display:flex;justify-content:space-around;text-align:center"><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+r.totalTrips+'</div><div style="font-size:11px;color:var(--sub)">全員總趟數</div></div><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+arr.length+'</div><div style="font-size:11px;color:var(--sub)">出勤人數</div></div><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+r.average+'</div><div style="font-size:11px;color:var(--sub)">平均趟數</div></div></div>';
+    sum.innerHTML='<div style="display:flex;justify-content:space-around;text-align:center"><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+r.totalTrips+'</div><div style="font-size:11px;color:var(--sub)">全員總趟數</div></div><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+arr.length+'</div><div style="font-size:11px;color:var(--sub)">出勤人數</div></div><div><div style="font-size:22px;font-weight:900;color:var(--pink)">'+r.average+'</div><div style="font-size:11px;color:var(--sub)">平均趟數</div></div><div><div style="font-size:22px;font-weight:900;color:#8e44ad">'+arr.reduce((a,x)=>a+(x.transfer||0),0)+'</div><div style="font-size:11px;color:var(--sub)">轉倉（另計）</div></div></div>';
     const max=Math.max.apply(null,arr.map(x=>x.trips))||1;
     list.innerHTML=arr.map(x=>{
       const diff=Math.round((x.trips-r.average)*10)/10;
@@ -1750,7 +1785,7 @@ async function renderInventory(){
   box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   const mo=sxMonthOf(ivOffset);
   try {
-    const r=await apiCall({action:'invGet', ...hdAuth(), year:mo.y, month:mo.m+1});
+    const r=await apiSwr({action:'invGet', ...hdAuth(), year:mo.y, month:mo.m+1}, renderInventory);
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     ivItems=r.items||[];
     setInvDot((r.lowCount||0)>0); invDotAt=Date.now();
@@ -2212,7 +2247,9 @@ function scDrawGrid(){
     const types=SC_TYPE_ORDER.filter(t=>list.some(e=>(SC_TYPE_ORDER.indexOf(e.type)<0?'其他':e.type)===t));
     const dots=types.map(t=>'<i style="background:'+(SC_COL[t]||'#888')+'"></i>').join('');
     const pend=list.some(e=>scEvPending(e,today));
-    h+='<div class="cal-day'+(ds===today?' today':'')+(att?' has-record':'')+'"'+((att||list.length)?' onclick="scPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(pend?'<div class="cal-pend">⏳</div>':'')+'</div>';
+    let tc=0,xc=0; (am[ds]||[]).forEach(o=>{ for(let k=1;k<=ROUTE_COUNT;k++){ if(o.r['r'+k]) tc++; } if(o.r.factory&&o.r.factory!=='無') tc++; xc+=parseInt(o.r.transfer)||0; });
+    const cnt=(tc?'<div class="cal-cnt">🚛'+tc+'</div>':'')+(xc?'<div class="cal-cnt x">🔄'+xc+'</div>':'');
+    h+='<div class="cal-day'+(ds===today?' today':'')+(att?' has-record':'')+'"'+((att||list.length)?' onclick="scPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div>'+cnt+'<div class="sc-dots">'+dots+'</div>'+(pend?'<div class="cal-pend">⏳</div>':'')+'</div>';
   }
   grid.innerHTML=h;
 }
@@ -2236,7 +2273,7 @@ async function renderSched(){
   const up=document.getElementById('sc-upcoming');
   up.innerHTML='<div style="text-align:center;color:var(--sub);padding:14px">🔄 載入中...</div>';
   try {
-    const r=await apiCall({action:'schedMy', ...hdAuth(), year:scYear, month:scMonth0+1});
+    const r=await apiSwr({action:'schedMy', ...hdAuth(), year:scYear, month:scMonth0+1}, renderSched);
     if(!r.success){ up.innerHTML='<div style="text-align:center;color:var(--sub);padding:14px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     scEvents=r.events||[]; scTrips=r.trips||[]; scOverdue=r.overdue||[];
     setSchedDot((r.pending||[]).length>0||scOverdue.length>0); renderTripTodo();
@@ -2340,7 +2377,7 @@ async function renderSchedMgr(){
   const box=document.getElementById('scm-list');
   if(!scmEvents.length) box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   try {
-    const r=await apiCall({action:'schedGet', ...hdAuth(), year:scmYear, month:scmMonth0+1});
+    const r=await apiSwr({action:'schedGet', ...hdAuth(), year:scmYear, month:scmMonth0+1}, renderSchedMgr);
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     scSetCtx(r); scmEvents=(r.events||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.date<b.x.date?-1:(a.x.date>b.x.date?1:a.i-b.i)).map(o=>o.x);
     const od=document.getElementById('scm-overdue');
@@ -2770,7 +2807,7 @@ async function renderSeniorExpense(){
   list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   const mo=sxMonthOf(sxOffset);
   try {
-    const r=await apiCall({action:'seniorGetExpenses', ...hdAuth(), year:mo.y, month:mo.m+1});
+    const r=await apiSwr({action:'seniorGetExpenses', ...hdAuth(), year:mo.y, month:mo.m+1}, renderSeniorExpense);
     if(!r.success){ list.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     sxServerWords=r.words||{};
     sxRefreshWords();
@@ -2839,7 +2876,7 @@ async function renderSeniorCalendar(){
   label.textContent=rocYear+'年'+String(seniorCalMonth+1).padStart(2,'0')+'月';
   grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">🔄 載入中...</div>';
   try {
-    const result=await apiCall(Object.assign({action:'seniorGetAllRecords', year:seniorCalYear, month:seniorCalMonth+1}, sAuth()));
+    const result=await apiSwr(Object.assign({action:'seniorGetAllRecords', year:seniorCalYear, month:seniorCalMonth+1}, sAuth()), renderSeniorCalendar);
     if(!result.success){grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">❌ 無法載入</div>';return;}
     const prefix=String(seniorCalYear)+'-'+String(seniorCalMonth+1).padStart(2,'0');
     const records=(result.records||[])
@@ -2932,8 +2969,8 @@ async function loadSalary(){
   let detailOk=true; // 扣款、勞健保資料是否都成功取得（失敗時要提醒，避免司機誤以為金額正確）
   try {
     const [dRes, sRes] = await Promise.all([
-      apiCall({action:'getMyDeductions', name:currentUser, year:salaryYear, month:salaryMonth+1}),
-      apiCall({action:'getPublicSettings'})
+      apiSwr({action:'getMyDeductions', name:currentUser, year:salaryYear, month:salaryMonth+1}, loadSalary),
+      apiSwr({action:'getPublicSettings'}, loadSalary)
     ]);
     if(dRes.success) deductions=dRes.deductions||[]; else detailOk=false;
     if(!sRes.settings) detailOk=false;
@@ -2970,7 +3007,6 @@ async function loadSalary(){
       if(factoryCounts[r.factory]!==undefined){ factoryCounts[r.factory]++; totalTrips++; }
     }
     totalTransfer+=parseInt(r.transfer||0);
-    totalTrips+=parseInt(r.transfer||0); // 轉倉也計入總趟數
   });
 
   // 計算薪資
