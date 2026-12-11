@@ -726,7 +726,7 @@ function updateLabels() {
 function revenueMonthPrev(){ revenueMonth--; if(revenueMonth<0){revenueMonth=11;revenueYear--;} updateLabels(); loadRevenue(); }
 function revenueMonthNext(){ revenueMonth++; if(revenueMonth>11){revenueMonth=0;revenueYear++;} updateLabels(); loadRevenue(); }
 
-function revParams(){ return [{action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany},{action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany}]; }
+function revParams(){ return [{action:'getFreightSummary', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany},{action:'getAllRecords', password:adminPw, year:revenueYear, month:revenueMonth+1, company:adminCompany, withSup:true}]; }
 function revenueRender(result, allResult){
     if(result.error){ document.getElementById('revenue-total-card').innerHTML=`<div class="empty">❌ ${result.error}</div>`; return; }
     const s = result.summary;
@@ -937,7 +937,7 @@ function toggleAreaDetail(divId, area) {
       const ds = String(r.date||'').substring(0,10);
       if(!dayMap[ds]) dayMap[ds]=[];
       dayMap[ds].push({
-        name: r.name,
+        name: r.name+(String(r.id||'').indexOf('sup|')===0?'（支援）':''),
         info: r.factory+'（'+r.factoryCount+'間）['+r.factoryTon+']',
         type: 'factory'
       });
@@ -947,7 +947,7 @@ function toggleAreaDetail(divId, area) {
           const ds = String(r.date||'').substring(0,10);
           if(!dayMap[ds]) dayMap[ds]=[];
           dayMap[ds].push({
-            name: r.name,
+            name: r.name+(String(r.id||'').indexOf('sup|')===0?'（支援）':''),
             info: r['r'+n]+'（'+r['a'+n]+'）'+r['c'+n]+'間 ['+r['t'+n]+']',
             type: 'route'
           });
