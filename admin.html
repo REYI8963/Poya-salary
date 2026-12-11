@@ -891,7 +891,7 @@ function toggleAreaDetail(divId, area) {
       const dl = parseInt(x.date.substring(5,7))+'/'+parseInt(x.date.substring(8,10));
       return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 6px;background:var(--pink-ll);border-radius:6px;margin-bottom:3px">
         <span style="color:${color};font-weight:700">📅 ${dl}</span>
-        <span style="font-weight:600">${x.stations}站${fee?' = '+fmt$(x.stations*fee):''}</span>
+        <span style="font-weight:600">${x.stations}站${fee?' = '+fmt$(x.stations*fee):''} <span style="font-size:10px;color:var(--sub);font-weight:600">${x.src||''}${x.src==='自動'&&x.stores&&x.stores.length?'：'+x.stores.join('、'):''}</span></span>
       </div>`;
     }).join('');
     div.style.display='block';

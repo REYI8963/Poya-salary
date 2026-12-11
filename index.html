@@ -536,7 +536,7 @@
       <div class="fg"><label>日期</label><input type="date" id="hd-date"></div>
       <div class="fg"><label>需加收困下費的據點共幾站</label><input type="number" id="hd-stations" min="0" inputmode="numeric" placeholder="例：3"></div>
       <button class="btn btn-primary" id="hd-save-btn" onclick="saveHardDropEntry()">💾 儲存</button>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">同一天再儲存一次會覆蓋前一次；站數填 0 可取消當天的登記。</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">同一天再儲存一次會覆蓋前一次；站數填 0 可取消手動登記，改回依派車單自動算。派到困下店（店舖明細可設定）會自動算，一般不用手動填，只有臨時狀況才需要。</div><div id="hd-auto-note" style="font-size:12px;color:#c0392b;margin-top:6px;line-height:1.6"></div>
     </div>
     <div class="card">
       <div class="card-title">困下費月曆</div>
@@ -1501,7 +1501,8 @@ async function renderHardDrop(){
     const result=await apiCall({action:'getHardDrops', ...hdAuth(), year:hardDropYear, month:hardDropMonth+1, company:document.getElementById('hd-company').value});
     if(!result.success){ grid.innerHTML='<div style="grid-column:span 7;text-align:center;color:var(--sub);padding:20px">❌ '+(result.error||'無法載入')+'</div>'; return; }
     const map={}; let days=0, total=0;
-    (result.list||[]).forEach(x=>{ map[x.date]=x.stations; days++; total+=x.stations; });
+    window._hdSrc={};
+    (result.list||[]).forEach(x=>{ map[x.date]=(map[x.date]||0)+x.stations; window._hdSrc[x.date]=x; days++; total+=x.stations; });
     window._hdMap=map;
     document.getElementById('hd-sum-days').textContent=days;
     document.getElementById('hd-sum-stations').textContent=total;
@@ -1517,7 +1518,7 @@ async function renderHardDrop(){
       const isToday=ds===today?'border:2px solid var(--pink)!important;':'';
       html+=`<div style="border:1px solid var(--border);border-radius:8px;padding:3px;min-height:48px;cursor:pointer;${isToday}${bg}" onclick="hardDropPick('${ds}')">
         <div style="font-size:11px;font-weight:600">${d}</div>
-        ${st>0?`<div style="font-size:11px;color:var(--pink);font-weight:800">${st}站</div>`:''}
+        ${st>0?`<div style="font-size:11px;color:var(--pink);font-weight:800">${st}站</div><div style="font-size:9px;color:var(--sub)">${((window._hdSrc||{})[ds]||{}).src||''}</div>`:''}
       </div>`;
     }
     grid.innerHTML=html;
@@ -1527,6 +1528,9 @@ function hardDropPick(ds){
   document.getElementById('hd-date').value=ds;
   const st=(window._hdMap||{})[ds];
   document.getElementById('hd-stations').value=st?st:'';
+  const sx=(window._hdSrc||{})[ds];
+  const nt=document.getElementById('hd-auto-note');
+  if(nt) nt.textContent=sx?(sx.src==='自動'?'📌 '+ds+' 系統依派車單自動算 '+sx.stations+' 站（'+(sx.stores||[]).join('、')+'）；要改請填站數再儲存，會以你填的為準':'📌 '+ds+' 是手動登記的 '+sx.stations+' 站（填 0 儲存可取消，改回自動）'):'';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 async function saveHardDropEntry(){
@@ -2193,7 +2197,8 @@ function stRender(){
     const key=x.no||x.name;
     if(stEdit===key) return '<div class="sc-t2"><div style="font-size:12px;color:var(--sub);margin-bottom:6px">店號 '+(x.no?sxEsc(x.no):'（無）')+'</div><input type="text" id="st-en" value="'+sxEsc(x.name)+'" aria-label="店名"><select id="st-ea" style="margin-top:6px">'+SC_AREAS_LIST.map(a=>'<option'+(a===x.area?' selected':'')+'>'+a+'</option>').join('')+'</select>'
       +'<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn btn-primary" style="margin:0" onclick="stSaveEdit(\''+sxEsc(x.no)+'\',\''+sxEsc(x.name)+'\')">儲存</button><button type="button" class="btn btn-outline" style="margin:0" onclick="stEdit=null;stRender()">取消</button></div></div>';
-    return '<div style="display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);'+(x.status==='停用'?'opacity:.55':'')+'"><span class="dsp-no">'+(x.no?sxEsc(x.no):'點')+'</span><div style="flex:1;min-width:0"><b>'+sxEsc(x.name)+'</b> <span class="dsp-ar">'+sxEsc(x.area)+(x.status==='停用'?'・已停用':'')+'</span></div>'
+    return '<div style="display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);'+(x.status==='停用'?'opacity:.55':'')+'"><span class="dsp-no">'+(x.no?sxEsc(x.no):'點')+'</span><div style="flex:1;min-width:0"><b>'+sxEsc(x.name)+'</b> <span class="dsp-ar">'+sxEsc(x.area)+(x.status==='停用'?'・已停用':'')+(x.hd?'・🚧困下':'')+'</span></div>'
+      +(x.no?'<button type="button" class="cal-nav" style="width:auto;padding:0 8px;font-size:12px" onclick="stHd(\''+sxEsc(x.no)+'\','+(x.hd?'false':'true')+')">'+(x.hd?'取消困下':'🚧困下')+'</button>':'')
       +'<button type="button" class="cal-nav" aria-label="修改" onclick="stEdit=\''+sxEsc(key)+'\';stRender()">✏️</button>'
       +'<button type="button" class="cal-nav" style="width:auto;padding:0 10px;font-size:12px" onclick="stToggle(\''+sxEsc(x.no)+'\',\''+sxEsc(x.name)+'\')">'+(x.status==='停用'?'啟用':'停用')+'</button></div>';
   }).join('')+(list.length>shown.length?'<div style="font-size:12px;color:var(--sub);padding:8px 0">還有 '+(list.length-shown.length)+' 間，請用上面的搜尋。</div>':'')+(!list.length?'<div class="empty" style="padding:14px">找不到</div>':'');
@@ -2203,6 +2208,7 @@ async function stCall(payload,okMsg){
   if(r.success){ scCtx.stores=r.stores; stEdit=null; stRender(); toast(okMsg); return true; }
   toast('❌ '+(r.error||'失敗')); return false;
 }
+function stHd(no,on){ stCall({storeNo:no, oldStoreNo:no, storeName:(stFind(no,'')||{}).name, storeArea:(stFind(no,'')||{}).area, storeStatus:(stFind(no,'')||{}).status||'', storeHD:on}, on?'✅ 已設為困下店（派到這間會自動算 1 站）':'✅ 已取消困下'); }
 function stFind(no,name){ return (scCtx.stores||[]).find(x=>x.no===no&&(no!==''||x.name===name)); }
 function stSaveEdit(no,name){
   const nm=scV('st-en').trim(); if(!nm){ toast('⚠️ 店名不能空白'); return; }
