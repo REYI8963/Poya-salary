@@ -88,6 +88,7 @@
   .sc-trip .row2 { display:flex; gap:6px; margin-top:6px; }
   .sc-trip input, .sc-trip select { min-width:0; }
   .sc-rowbox { border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px; }
+  .dsp-ph { background:#e8f2fb; border-radius:12px; padding:10px 12px; margin:6px 0 8px; }
   .dsp-card { border:1.5px solid #2980b9; border-radius:14px; padding:10px 12px; margin-bottom:12px; background:#fff; }
   .dsp-st { display:flex; align-items:center; gap:6px; padding:5px 0; border-bottom:1px solid var(--border); font-size:14px; }
   .dsp-st.new { background:#fff8e1; border-radius:8px; padding:6px; border-bottom:none; margin-bottom:4px; }
@@ -392,6 +393,11 @@
   <!-- 我的月曆（出勤＋行程） -->
   <div class="page" id="page-sched">
     <div id="sc-stats"></div>
+    <div class="card" id="my-plate-card">
+      <div class="card-title">🚗 我的預設車牌</div>
+      <div style="display:flex;gap:8px"><input type="text" id="my-plate" placeholder="例：905-2" autocomplete="off" maxlength="20" style="flex:1;min-width:0"><button type="button" class="btn btn-outline" style="margin:0;width:auto;padding:0 16px" onclick="saveMyPlate()">儲存</button></div>
+      <div style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.6">出勤回報會自動帶入這個車牌。臨時換車，回報時直接改那一次就好，這裡的預設不會變。</div>
+    </div>
     <div class="card">
       <div class="card-title">📆 接下來 7 天</div>
       <div id="sc-upcoming"></div>
@@ -472,6 +478,8 @@
       <div class="card-title">🔁 輪替順位</div>
       <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px">第一位是下一個輪到的人。派「回收」並送出後，派出去的人會自動移到最後面。</div>
       <div id="ds-rot"></div>
+      <div id="ds-rot-add" style="display:flex;gap:6px;align-items:center;margin-top:10px"></div>
+      <div style="font-size:11px;color:var(--sub);margin-top:4px">✕ 只是退出輪替，不會刪帳號。不在名單裡的人，派任務時仍可手動選。</div>
       <div class="fg" style="margin-top:10px"><label>上次休假出勤人員</label><input type="text" id="ds-last" placeholder="沒有就留空" autocomplete="off" onchange="dsSaveLast()"></div>
       <button type="button" class="btn btn-outline" id="ds-undo" style="display:none" onclick="dsUndo()">↩ 復原上次輪替</button>
     </div>
@@ -763,6 +771,7 @@
       <div class="seg" data-for="sc-type" data-cb="scTypeChange"><button type="button" data-v="回收" class="on">♻️ 回收</button><button type="button" data-v="進貨">📦 進貨</button><button type="button" data-v="其他">📌 其他</button></div>
     </div>
     <div class="fg"><label>日期</label><input type="date" id="sc-date" onchange="scPv()"></div>
+    <div class="fg" id="sc-bf-row" style="display:none"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="sc-bf" style="width:auto;margin-top:3px;flex:0 0 auto"><span>已回報過（補登）<br><small style="font-weight:400;color:var(--sub)">司機那天已經填過出勤回報。勾了會對到他已有的紀錄、標成已回報，不會新增紀錄，也不動薪資。</small></span></label></div>
     <div id="sc-sec-title" style="display:none"><div class="fg"><label>說明</label><input type="text" id="sc-title" placeholder="例：全公司大掃除" autocomplete="off" oninput="scPv()"></div></div>
     <div class="fg"><label id="sc-place-l">店名（地點）</label><input type="text" id="sc-place" placeholder="例：新營東興店" autocomplete="off" oninput="scPlaceIn()">
       <div id="sc-arearow" style="margin-top:6px"><select id="sc-area" onchange="scAreaPick()"><option value="">區域（輸入店名會自動判斷）</option><option>台南</option><option>嘉義</option><option>雲林</option><option>高雄</option></select>
@@ -812,7 +821,7 @@
 <div class="sheet" id="sheet-dsp">
   <div class="sheet-h"><b>上傳配送單</b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
   <div class="sheet-b">
-    <div class="fg"><label>預設日期（單子上讀得到日期就用單子的）</label><input type="date" id="dsp-date"></div>
+    <div class="fg"><label>預設日期（單子上讀得到日期就用單子的）</label><input type="date" id="dsp-date" onchange="dspBfShow()"></div>
     <div class="fg"><label>單子照片</label>
       <label class="btn btn-outline" for="dsp-file" style="margin:0;text-align:center;cursor:pointer">📷 選擇照片（可多張）</label>
       <input type="file" id="dsp-file" accept="image/*" multiple style="display:none" onchange="dspPick(this)">
@@ -820,6 +829,7 @@
       <div id="dsp-prog" style="font-size:13px;color:#2980b9;margin-top:6px"></div>
       <div id="dsp-msg"></div>
     </div>
+    <div class="fg" id="dsp-bf-row" style="display:none"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="dsp-bf" style="width:auto;margin-top:3px;flex:0 0 auto"><span>已回報過（補登）<br><small style="font-weight:400;color:var(--sub)">司機那天已經填過出勤回報。勾了會對到他已有的紀錄、標成已回報，不會新增紀錄，也不動薪資。</small></span></label></div>
     <div id="dsp-cards"></div>
     <button type="button" class="btn btn-outline" style="margin:0" onclick="dspAddCard()">＋ 手動新增一張單子</button>
   </div>
@@ -927,8 +937,22 @@ async function apiCall(data) {
   }
 }
 /* ===== 讀取快取（先秒顯示上次資料，背景更新；自己一有寫入就全部作廢，不會看到舊的）===== */
-const SWR_READS=['seniorGetTripSummary','seniorGetExpenses','seniorGetAllRecords','schedMy','schedGet','invGet','getMyDeductions','getPublicSettings'];
+const SWR_READS=['plateGet','plateList','seniorGetTripSummary','seniorGetExpenses','seniorGetAllRecords','schedMy','schedGet','invGet','getMyDeductions','getPublicSettings'];
 let SWR={}, SWR_GEN=0;
+/* ===== 預設車牌 ===== */
+let MY_PLATE='';
+function fillPlateField(force){ const el=document.getElementById('plate'); if(el&&(force||!el.value.trim())) el.value=MY_PLATE; const mp=document.getElementById('my-plate'); if(mp&&document.activeElement!==mp) mp.value=MY_PLATE; }
+async function loadMyPlate(){
+  if(!currentUser) return;
+  try{ const r=await apiSwr(Object.assign({action:'plateGet'},hdAuth()), loadMyPlate); if(r&&r.success){ MY_PLATE=r.plate||''; fillPlateField(false); } }catch(e){}
+}
+async function saveMyPlate(){
+  const v=(document.getElementById('my-plate').value||'').trim();
+  const r=await apiCall(Object.assign({action:'plateSaveMe', plate:v},hdAuth()));
+  if(r&&r.success){ MY_PLATE=r.plate||''; fillPlateField(true); toast(MY_PLATE?'✅ 預設車牌已存：'+MY_PLATE:'✅ 已清除預設車牌'); }
+  else toast('❌ '+((r&&r.error)||'連線失敗'));
+}
+function scPlate(n){ return ((scCtx&&scCtx.plates)||{})[n]||''; }
 function swrKey(q){ const o=Object.assign({},q); delete o.pw; delete o.authPw; return JSON.stringify(o); }
 async function apiSwr(q, again){
   const k=swrKey(q), c=SWR[k], g=SWR_GEN;
@@ -1238,6 +1262,7 @@ function showApp(){
   goGroup('report');
   setTimeout(()=>checkSchedPopup(true),600);
   setTimeout(swrWarm,900);
+  loadMyPlate();
 }
 function doLogin(){
   const name=document.getElementById('login-name').value;
@@ -1385,6 +1410,7 @@ async function submitForm(){
 
   for(let n=1;n<=ROUTE_COUNT;n++){document.getElementById('r'+n).value='';document.getElementById('c'+n).value='';document.getElementById('p'+n).textContent='';document.getElementById('t'+n).value='';document.querySelectorAll(`#area${n} .chip`).forEach(b=>b.classList.remove('on'));document.querySelectorAll(`#ton${n} .chip`).forEach(b=>b.classList.remove('on'));}
   document.getElementById('transfer').value='';
+  fillPlateField(true);
   document.getElementById('factory-area').value='';
   document.getElementById('factory-count').value='';
   document.getElementById('factory-ton').value='';
@@ -1884,7 +1910,7 @@ const SC_WD=['日','一','二','三','四','五','六'];
 let scYear=0, scMonth0=0, scEvents=[], scSel='';
 function scDateLabel(ds){ const p=ds.split('-').map(Number); const d=new Date(p[0],p[1]-1,p[2]); return p[1]+'/'+p[2]+'（'+SC_WD[d.getDay()]+'）'; }
 /* ===== 上傳配送單：照片 → 辨識 → 幹部確認 → 司機一鍵帶入回報 ===== */
-let dspCards=[], dspBusy=false, dspSeq=0;
+let dspCards=[], dspBusy=false, dspSeq=0, dspPhotoSeq=0, dspPid=0, dspPh={}, dspAuto=0, dspFailed=[];
 function dspStoreOf(no){ return (scCtx.stores||[]).find(x=>x.no===no)||null; }
 function dspNote(t){ const el=document.getElementById('dsp-msg'); if(el) el.innerHTML=t?'<div class="dsp-warn" style="margin-top:8px">'+t+'</div>':''; }
 function dspProg(t){ const el=document.getElementById('dsp-prog'); if(el) el.textContent=t||''; }
@@ -1895,7 +1921,7 @@ async function openDspSheet(){
     if(!ok){ toast('❌ 無法載入，請確認網路後再試'); return; }
   }
   if(scCtxOld||!scCtx.stores){ toast('⚠️ 後台程式還沒更新，請先把新的 apps_script.js 貼上並重新部署'); return; }
-  dspCards=[]; dspBusy=false;
+  dspCards=[]; dspBusy=false; dspPh={}; dspAuto=0; dspPid=0; dspPhotoSeq=0; dspFailed=[]; dspMonthCache={};
   document.getElementById('dsp-date').value=localDateStr(0);
   dspNote(''); dspProg(''); dspRender(); openSheet('sheet-dsp');
 }
@@ -1910,7 +1936,7 @@ function dspResize(file){
           const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.naturalWidth*sc)); c.height=Math.max(1,Math.round(im.naturalHeight*sc));
           c.getContext('2d').drawImage(im,0,0,c.width,c.height);
           out=c.toDataURL('image/jpeg',q).split(',')[1];
-          if(out.length<2400000) break;
+          if(out.length<1600000) break;
           max=Math.round(max*0.75); q=0.7;
         }
         URL.revokeObjectURL(url); res(out);
@@ -1920,52 +1946,106 @@ function dspResize(file){
     im.src=url;
   });
 }
-function dspMake(s,src){
-  return {id:++dspSeq, src:src, date:s.date||'', ton:s.ton||'', tonRaw:s.tonRaw||'', hasTotal:s.hasTotal!==false,
+function dspNewPh(label){
+  const pid=++dspPid;
+  dspPh[pid]={label:label,driver:'',auto:'',plate:''}; return pid;
+}
+/* 本週記憶：同一週(週一～週日)內，同一條路線先前派給誰，就預選那位（只是預選，可以改） */
+let dspMonthCache={};
+function dspWeekRange(ds){
+  const p=ds.split('-').map(Number), dt=new Date(p[0],p[1]-1,p[2]), wd=(dt.getDay()+6)%7;
+  const a=new Date(dt); a.setDate(dt.getDate()-wd); const b=new Date(a); b.setDate(a.getDate()+6);
+  const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+  return {start:f(a),end:f(b),months:[...new Set([f(a).slice(0,7),f(b).slice(0,7)])]};
+}
+async function dspMonthEvents(ym){
+  if(dspMonthCache[ym]) return dspMonthCache[ym];
+  const r=await apiCall({action:'schedGet', ...hdAuth(), year:Number(ym.slice(0,4)), month:Number(ym.slice(5,7))});
+  const ev=(r&&r.success&&r.events)||[];
+  if(r&&r.success) dspMonthCache[ym]=ev;
+  return ev;
+}
+async function dspSuggest(pid){
+  const ph=dspPh[pid]; if(!ph||ph.driver) return;
+  const cards=dspCards.filter(c=>c.pid===pid);
+  for(const c of cards){
+    const date=c.date||scV('dsp-date'); if(!date||!c.stores.length) continue;
+    dspRoutePick(c); const rt=c.stores[c.route]; if(!rt||!rt.name) continue;
+    const wk=dspWeekRange(date); let best=null;
+    for(const ym of wk.months){
+      const evs=await dspMonthEvents(ym);
+      evs.forEach(e=>{
+        if(e.type!=='配送'||e.date<wk.start||e.date>date) return;
+        (e.tasks||[]).forEach(t=>{ if(t.trip&&t.who&&String(t.store||'').trim()===rt.name.trim()&&(!best||e.date>=best.date)) best={date:e.date,who:t.who}; });
+      });
+    }
+    if(best&&(scCtx.names||[]).some(x=>x.name===best.who)){ ph.driver=best.who; ph.auto=scMD(best.date); ph.plate=scPlate(best.who); return; }
+  }
+}
+function dspMake(s,src,pid){
+  return {id:++dspSeq, pid:pid||dspNewPh(src), src:src, date:s.date||'', ton:s.ton||'', tonRaw:s.tonRaw||'', hasTotal:s.hasTotal!==false,
     stores:(s.stores||[]).map(x=>({no:x.no||'',name:x.name||'',area:x.area||'',known:!!x.known,stopped:!!x.stopped})),
     route:0, driver:'', count:String((s.stores||[]).length), countManual:false};
 }
-function dspMakeFar(s,src){ const c=dspMake(s,src); c.route=dspFar(c); return c; }
-function dspWait(msg,ms){ dspProg(msg); return new Promise(r=>setTimeout(r,ms)); }
+function dspMakeFar(s,src,pid){ const c=dspMake(s,src,pid); c.route=dspFar(c); return c; }
+function dspWait(msg,ms){
+  return new Promise(r=>{ let left=Math.ceil(ms/1000); dspProg(msg.replace('{n}',left)); const iv=setInterval(()=>{ left--; if(left<=0){ clearInterval(iv); r(); } else dspProg(msg.replace('{n}',left)); },1000); });
+}
 async function dspPick(inp){
   const files=Array.prototype.slice.call(inp.files||[]); inp.value='';
   if(!files.length||dspBusy) return;
-  dspBusy=true; dspNote('');
-  const notes=[]; const rawNotes=[];
-  for(let i=0;i<files.length;i++){
-    dspProg('辨識中 '+(i+1)+'／'+files.length+'（每張約 5～10 秒）…');
+  dspNote('');
+  await dspRun(files.map(f=>({file:f,no:++dspPhotoSeq})));
+}
+async function dspRetry(){
+  if(dspBusy||!dspFailed.length) return;
+  const items=dspFailed.slice(); dspFailed=[]; dspNote('');
+  await dspRun(items);
+}
+async function dspRun(items){
+  dspBusy=true;
+  const notes=[], rawNotes=[], waits=[10,20,40,60];
+  dspFailed=[];
+  for(let i=0;i<items.length;i++){
+    const it=items[i], no=it.no, tot=items.length;
+    dspProg('辨識中 第 '+(i+1)+'／'+tot+' 張（每張約 5～10 秒）…');
+    let r=null, failMsg='';
     try{
-      const b64=await dspResize(files[i]);
-      let r=null;
-      for(let k=0;k<4;k++){
-        if(i>0&&k===0) await dspWait('為了不被 Google 擋，休息 4 秒…',4000);
+      const b64=await dspResize(it.file);
+      for(let k=0;k<=waits.length;k++){
+        if(i>0&&k===0) await dspWait('為了不被 Google 擋，休息 {n} 秒再辨識下一張…',6000);
         r=await apiCall({action:'dispOcr', ...hdAuth(), image:b64});
-        if(r&&r.error==='OCR_FAIL'&&/rate limit|quota|too many/i.test(String(r.detail||''))&&k<3){
-          await dspWait('Google 說太頻繁，等 '+(8+k*6)+' 秒後自動重試（第 '+(k+1)+' 次）…',(8+k*6)*1000);
-          dspProg('辨識中 '+(i+1)+'／'+files.length+'…'); continue;
+        if(r&&r.error==='OCR_FAIL'&&/rate limit|quota|too many/i.test(String(r.detail||''))&&k<waits.length){
+          await dspWait('第 '+(i+1)+'／'+tot+' 張：Google 說太頻繁，還要等 {n} 秒再試（第 '+(k+1)+'／'+waits.length+' 次）…',waits[k]*1000);
+          dspProg('辨識中 第 '+(i+1)+'／'+tot+' 張…'); continue;
         }
         break;
       }
-      if(r&&r.success){
-        const list=r.sheets||[];
-        if(!list.length) notes.push('第 '+(i+1)+' 張照片沒有讀到單子，請重拍，或用「手動新增一張單子」。');
-        list.forEach(sh=>dspCards.push(dspMakeFar(sh,'照片 '+(i+1))));
-        if(r.raw) rawNotes.push('<details style="margin-top:6px"><summary>看第 '+(i+1)+' 張讀到的原文</summary><pre style="white-space:pre-wrap;font-size:11px">'+sxEsc(String(r.raw).slice(0,4000))+'</pre></details>');
-      } else if(r&&r.error==='DRIVE_OFF'){
-        notes.push('⚙️ 還沒開啟辨識功能：到 Apps Script 編輯器 →左邊「服務」旁的 ＋ →選「Drive API」（版本 v2）→新增，再執行一次 dispAuthorize 並按「允許」，最後重新部署。');
-        break;
-      } else if(r&&r.error==='OCR_FAIL'){
-        notes.push('第 '+(i+1)+' 張辨識失敗：'+sxEsc(r.detail||'')+'。可以重拍，或用「手動新增一張單子」。');
-      } else if(r&&r.error==='未知的 action'){
-        notes.push('⚠️ 後台程式還沒更新，請先把新的 apps_script.js 貼上並重新部署。'); break;
-      } else notes.push('第 '+(i+1)+' 張：'+sxEsc((r&&r.error)||'失敗'));
-    }catch(e){ notes.push('第 '+(i+1)+' 張照片讀取失敗，請重拍。'); }
+    }catch(e){ r=null; failMsg='照片讀取失敗'; }
+    if(r&&r.success){
+      const list=r.sheets||[];
+      if(!list.length){ notes.push('第 '+no+' 張照片沒有讀到單子，請重拍，或用「手動新增一張單子」。'); }
+      else { const pid=dspNewPh('照片 '+no); dspPh[pid].label='照片 '+no; list.forEach(sh=>dspCards.push(Object.assign(dspMakeFar(sh,'照片 '+no,pid)))); try{ await dspSuggest(pid); }catch(e){} }
+      if(r.raw) rawNotes.push('<details style="margin-top:6px"><summary>看第 '+no+' 張讀到的原文</summary><pre style="white-space:pre-wrap;font-size:11px">'+sxEsc(String(r.raw).slice(0,4000))+'</pre></details>');
+    } else if(r&&r.error==='DRIVE_OFF'){
+      notes.push('⚙️ 還沒開啟辨識功能：到 Apps Script 編輯器 →左邊「服務」旁的 ＋ →選「Drive API」（版本 v2）→新增，再執行一次 dispAuthorize 並按「允許」，最後重新部署。');
+      break;
+    } else if(r&&r.error==='未知的 action'){
+      notes.push('⚠️ 後台程式還沒更新，請先把新的 apps_script.js 貼上並重新部署。'); break;
+    } else {
+      dspFailed.push(it);
+      notes.push('第 '+no+' 張辨識失敗：'+sxEsc(failMsg||(r&&(r.detail||r.error))||'連線失敗')+'。');
+    }
     dspRender();
   }
   dspBusy=false; dspProg('');
-  dspNote(notes.join('<br>')+rawNotes.join(''));
+  let extra='';
+  if(dspFailed.length) extra='<div style="margin-top:8px"><button type="button" class="btn btn-outline" style="margin:0" onclick="dspRetry()">🔁 只重試失敗的 '+dspFailed.length+' 張</button><div style="font-size:11px;margin-top:4px">成功的單子已保留在下面，不會重來。也可以改用「手動新增一張單子」。</div></div>';
+  dspNote(notes.join('<br>')+extra+rawNotes.join(''));
 }
 function dspAddCard(){ dspCards.push(dspMake({stores:[]},'手動')); dspRender(); }
+function dspPhDriver(pid,v){ if(dspPh[pid]){ dspPh[pid].driver=v; dspPh[pid].auto=''; dspPh[pid].plate=scPlate(v); dspRender(); } }
+function dspPhPlate(pid,v){ if(dspPh[pid]) dspPh[pid].plate=v; }
 const DSP_FAR={'雲林':4,'嘉義':3,'高雄':2,'台南':1};
 function dspFar(c){ let b=0,bv=-1; for(let i=0;i<c.stores.length;i++){ const v=DSP_FAR[c.stores[i].area]||0; if(v>bv){bv=v;b=i;} } return b; }
 function dspRoutePick(c){ if(c.route>=c.stores.length||c.route<0) c.route=dspFar(c); }
@@ -1992,10 +2072,21 @@ function dspDriverOpts(sel){
   const names=(scCtx.names||[]).map(x=>x.name);
   return '<option value="">選司機</option>'+names.map(n=>'<option'+(n===sel?' selected':'')+'>'+sxEsc(n)+'</option>').join('');
 }
+function dspBfShow(){
+  const row=document.getElementById('dsp-bf-row'); if(!row) return;
+  const def=scV('dsp-date'), t=localDateStr(0);
+  const past=dspCards.some(c=>(c.date||def)&&(c.date||def)<t);
+  row.style.display=past?'':'none'; if(!past) document.getElementById('dsp-bf').checked=false;
+}
 function dspRender(){
+  dspBfShow();
   const box=document.getElementById('dsp-cards'); if(!box) return;
+  let lastPid=null;
   box.innerHTML=dspCards.map((c,i)=>{
     dspRoutePick(c);
+    let head='';
+    if(c.pid!==lastPid){ lastPid=c.pid; const ph=dspPh[c.pid]||{label:c.src,driver:''}, n=dspCards.filter(x=>x.pid===c.pid).length;
+      head='<div class="dsp-ph"><div style="font-weight:800">'+(c.src==='手動'?'✍️ 手動新增':'📷 '+sxEsc(ph.label))+' <span style="font-weight:400;font-size:12px;color:var(--sub)">（'+n+' 張單子）</span></div><div style="font-size:11px;color:var(--sub);margin-top:6px">這張照片的司機（下面所有單子都給他）</div><select onchange="dspPhDriver('+c.pid+',this.value)">'+dspDriverOpts(ph.driver)+'</select><div style="font-size:11px;color:var(--sub);margin-top:8px">車牌（自動帶入司機的預設車牌，臨時換車請直接改）</div><input type="text" maxlength="20" placeholder="沒有就留空" value="'+sxEsc(ph.plate||'')+'" oninput="dspPhPlate('+c.pid+',this.value)">'+(ph.auto?'<div style="font-size:12px;color:#2980b9;margin-top:4px">📌 本週 '+sxEsc(ph.auto)+' 這條路線是他跑的，已先選好，不對請直接改</div>':'')+'</div>'; }
     const warns=[];
     if(!c.hasTotal) warns.push('⚠️ 這張沒讀到「合計」，可能被蓋住或切掉了，請對照單子看有沒有漏店。');
     if(!c.ton) warns.push('⚠️ 沒讀到噸數'+(c.tonRaw?'（讀到「'+sxEsc(c.tonRaw)+'」）':'')+'，請自己選。');
@@ -2009,7 +2100,7 @@ function dspRender(){
         +'<select aria-label="區域" style="flex:0 0 74px;min-width:0" onchange="dspStoreSet('+i+','+j+',\'area\',this.value)"><option value="">區域</option>'+SC_AREAS_LIST.map(a=>'<option'+(a===x.area?' selected':'')+'>'+a+'</option>').join('')+'</select>'+rm+'</div>';
     }).join('');
     const routeOpts=c.stores.map((x,j)=>'<option value="'+j+'"'+(j===c.route?' selected':'')+'>'+sxEsc(x.name||('（新店 '+x.no+'）'))+'</option>').join('');
-    return '<div class="dsp-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>🧾 單子 '+(i+1)+' <span style="font-weight:400;font-size:12px;color:var(--sub)">（'+sxEsc(c.src)+'）</span></b><button type="button" class="dsp-x" aria-label="移除這張單子" onclick="dspDelCard('+i+')">✕</button></div>'
+    return head+'<div class="dsp-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>🧾 單子 '+(i+1)+' <span style="font-weight:400;font-size:12px;color:var(--sub)">（'+sxEsc(c.src)+'）</span></b><button type="button" class="dsp-x" aria-label="移除這張單子" onclick="dspDelCard('+i+')">✕</button></div>'
       +warns.map(w=>'<div class="dsp-warn">'+w+'</div>').join('')
       +'<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;min-width:0"><div style="font-size:11px;color:var(--sub)">日期</div><input type="date" value="'+sxEsc(c.date)+'" onchange="dspSet('+i+',\'date\',this.value)"></div>'
       +'<div style="flex:0 0 96px"><div style="font-size:11px;color:var(--sub)">噸數</div><select onchange="dspSet('+i+',\'ton\',this.value)"><option value="">選噸數</option>'+SC_TONS.map(t=>'<option'+(t===c.ton?' selected':'')+'>'+t+'</option>').join('')+'</select></div></div>'
@@ -2017,7 +2108,7 @@ function dspRender(){
       +'<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="dsp-add-'+i+'" placeholder="輸入店號加入（例 0113）" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn btn-outline" style="margin:0;width:auto;padding:0 14px" onclick="dspAddStore('+i+')">加入</button></div>'
       +'<div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;min-width:0"><div style="font-size:11px;color:var(--sub)">路線（從上面挑一間店名）</div><select onchange="dspSet('+i+',\'route\',Number(this.value))">'+(routeOpts||'<option value="0">（先加店）</option>')+'</select></div>'
       +'<div style="flex:0 0 70px"><div style="font-size:11px;color:var(--sub)">間數</div><input type="number" inputmode="numeric" min="0" max="99" value="'+sxEsc(c.count)+'" onchange="dspSet('+i+',\'count\',this.value)"></div></div>'
-      +'<div style="margin-top:8px"><div style="font-size:11px;color:var(--sub)">司機</div><select onchange="dspSet('+i+',\'driver\',this.value)">'+dspDriverOpts(c.driver)+'</select></div></div>';
+      +'</div>';
   }).join('')||'<div class="empty" style="padding:14px">還沒有單子。選照片辨識，或手動新增。</div>';
 }
 const SC_AREAS_LIST=['台南','嘉義','雲林','高雄'];
@@ -2033,7 +2124,8 @@ async function dspSave(){
     if(!date){ toast('⚠️ '+tag+'請選日期'); return; }
     if(!c.stores.length){ toast('⚠️ '+tag+'還沒有店'); return; }
     if(!c.ton){ toast('⚠️ '+tag+'請選噸數'); return; }
-    if(!c.driver){ toast('⚠️ '+tag+'請選司機'); return; }
+    c.driver=(dspPh[c.pid]||{}).driver||'';
+    if(!c.driver){ toast('⚠️ '+tag+'請先在「'+((dspPh[c.pid]||{}).label||c.src)+'」上方選司機'); return; }
     for(const x of c.stores){
       if(!x.known){ if(!x.name.trim()){ toast('⚠️ '+tag+'新店 '+x.no+' 請輸入店名'); return; } if(!x.area){ toast('⚠️ '+tag+'「'+x.name.trim()+'」請選區域'); return; } }
     }
@@ -2045,12 +2137,13 @@ async function dspSave(){
   }
   const groups={};
   jobs.forEach(j=>{ const k=j.date+'|'+j.c.driver; (groups[k]=groups[k]||{date:j.date,who:j.c.driver,tasks:[],cards:[]}); groups[k].cards.push(j.c);
-    groups[k].tasks.push({who:j.c.driver,trip:true,store:j.route,area:j.area,ton:j.c.ton,count:j.cnt,task:j.c.stores.map(x=>x.name.trim()).join('、').slice(0,100)}); });
+    groups[k].tasks.push({who:j.c.driver,trip:true,store:j.route,area:j.area,ton:j.c.ton,count:j.cnt,plate:((dspPh[j.c.pid]||{}).plate||'').trim(),task:j.c.stores.map(x=>x.name.trim()).join('、').slice(0,100)}); });
   const keys=Object.keys(groups);
   const warns=[]; keys.forEach(k=>{ const w=scDupWarn(groups[k].date,groups[k].tasks,''); if(w) warns.push(w); });
   if(warns.length&&!confirm(warns.join('\n')+'\n\n還是要送出嗎？')) return;
   const btn=document.getElementById('dsp-save-btn'); btn.disabled=true; btn.textContent='送出中...'; dspBusy=true;
   let done=0, fail='';
+  const bfOn=document.getElementById('dsp-bf-row').style.display!=='none'&&document.getElementById('dsp-bf').checked, bfIds=[];
   try{
     // 新店先記進店舖明細
     const added={};
@@ -2064,12 +2157,26 @@ async function dspSave(){
       for(const k of keys){
         const g=groups[k];
         const r=await apiCall({action:'schedSave', ...hdAuth(), id:'', date:g.date, type:'配送', title:scMD(g.date)+' 配送', place:'', note:'', time1:'', time2:'', tasks:g.tasks});
+        dspMonthCache={};
+        if(r.success&&bfOn) bfIds.push(r.id);
         if(!r.success){ fail=scShort(g.who)+' '+scMD(g.date)+'：'+(r.error||'送出失敗'); break; }
         done+=g.tasks.length; g.cards.forEach(cc=>{ const ix=dspCards.indexOf(cc); if(ix>=0) dspCards.splice(ix,1); });
       }
     }
   }catch(e){ fail='連線失敗'; }
+  let bfm='';
+  if(bfIds.length){
+    const agg={success:true,linked:0,missing:[],mismatch:[]};
+    for(const id of bfIds){
+      try{ const b=await apiCall({action:'schedBackfill', ...hdAuth(), eventId:id});
+        if(b&&b.success){ agg.linked+=b.linked; b.missing.forEach(x=>{ if(agg.missing.indexOf(x)<0) agg.missing.push(x); }); agg.mismatch=agg.mismatch.concat(b.mismatch); }
+        else { agg.success=false; agg.error=(b&&b.error)||'失敗'; }
+      }catch(e){ agg.success=false; agg.error='連線失敗'; }
+    }
+    bfm=bfMsg(agg);
+  }
   btn.disabled=false; btn.textContent='✅ 送出給司機'; dspBusy=false;
+  if(bfm) setTimeout(()=>alert(bfm),300);
   if(fail){ toast('❌ '+fail+(done?'（已送出 '+done+' 趟，剩下的還在畫面上）':'')); dspRender(); if(done) renderSchedMgr(); return; }
   toast('✅ 已送出 '+done+' 趟，司機登入就會看到「待回報」'); closeSheet(); renderSchedMgr();
 }
@@ -2123,7 +2230,9 @@ function dsRender(){
   stRender();
   const rot=scCtx.rot, ppl=rot.people;
   document.getElementById('ds-rot').innerHTML=ppl.map((n,i)=>'<div style="display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border)"><div style="flex:1"><b style="font-size:16px">'+sxEsc(scShort(n))+'</b> <span style="font-size:12px;color:var(--sub)">'+sxEsc(n)+'</span>'+(i===0?' <span class="sc-type" style="background:var(--pink)">第一順位</span>':'')+'</div>'
-    +'<button type="button" class="cal-nav" '+(i===0?'disabled style="opacity:.3"':'')+' onclick="dsMove('+i+',-1)" aria-label="上移">↑</button><button type="button" class="cal-nav" '+(i===ppl.length-1?'disabled style="opacity:.3"':'')+' onclick="dsMove('+i+',1)" aria-label="下移">↓</button></div>').join('')||'<div class="empty">還沒有司機帳號</div>';
+    +'<button type="button" class="cal-nav" '+(i===0?'disabled style="opacity:.3"':'')+' onclick="dsMove('+i+',-1)" aria-label="上移">↑</button><button type="button" class="cal-nav" '+(i===ppl.length-1?'disabled style="opacity:.3"':'')+' onclick="dsMove('+i+',1)" aria-label="下移">↓</button><button type="button" class="dsp-x" onclick="dsRotDel('+i+')" aria-label="移出輪替">✕</button></div>').join('')||'<div class="empty">輪替名單是空的，請從下面加入</div>';
+  const cand=(scCtx.names||[]).filter(x=>ppl.indexOf(x.name)<0);
+  document.getElementById('ds-rot-add').innerHTML=cand.length?'<select id="ds-rot-sel" style="flex:1;min-width:0"><option value="">選要加入輪替的人</option>'+cand.map(x=>'<option value="'+sxEsc(x.name)+'">'+sxEsc(x.name)+'</option>').join('')+'</select><button type="button" class="btn btn-outline" style="margin:0;width:auto;padding:0 14px" onclick="dsRotAdd()">＋加入</button>':'<div style="font-size:12px;color:var(--sub)">所有帳號都已在輪替名單裡</div>';
   document.getElementById('ds-last').value=rot.last||'';
   document.getElementById('ds-undo').style.display=rot.canUndo?'':'none';
   document.getElementById('ds-sup').innerHTML=scCtx.support.map((m,i)=>'<div class="sc-t2" data-i="'+i+'"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="text" class="ds-n" value="'+sxEsc(m.name)+'" aria-label="姓名" style="flex:1;min-width:0" onchange="dsSupSave('+i+')">'
@@ -2135,6 +2244,8 @@ async function dsRotCall(extra){
   if(r.success){ scCtx.rot=r.rot; dsRender(); toast('✅ 已儲存'); } else toast('❌ '+(r.error||'失敗'));
 }
 function dsMove(i,dir){ const p=scCtx.rot.people.slice(); const j=i+dir; if(j<0||j>=p.length) return; const t=p[i]; p[i]=p[j]; p[j]=t; dsRotCall({people:p, last:scV('ds-last')}); }
+function dsRotDel(i){ const p=scCtx.rot.people.slice(); if(p.length<=1){ toast('⚠️ 輪替名單至少要留 1 個人'); return; } p.splice(i,1); dsRotCall({people:p, last:scV('ds-last')}); }
+function dsRotAdd(){ const n=scV('ds-rot-sel'); if(!n){ toast('⚠️ 請先選人'); return; } dsRotCall({people:scCtx.rot.people.concat([n]), last:scV('ds-last')}); }
 function dsSaveLast(){ dsRotCall({people:scCtx.rot.people, last:scV('ds-last')}); }
 async function dsUndo(){
   const r=await apiCall({action:'schedRotUndo', ...hdAuth()});
@@ -2329,6 +2440,7 @@ function fillFromTrips(date){
     updatePreviewTag('',n);
     filled++;
   }
+  const tp=(list.find(x=>x.plate)||{}).plate; if(tp&&filled) document.getElementById('plate').value=tp;
   if(filled) toast('✅ 已帶入 '+filled+' 趟，確認後按「送出紀錄」');
   const top=document.getElementById('page-form'); if(top&&top.scrollIntoView) top.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -2447,7 +2559,7 @@ let scmKnown={}, scmHints=[];
 const SC_TONS=['11噸','6.5噸','3.5噸'], SC_ITYPES=['板','籠','烏龜車','油托'];
 const SC_WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
 const SC_FONT='"PingFang TC","Noto Sans TC","Microsoft JhengHei",-apple-system,sans-serif';
-let scCtx={names:[],rot:{people:[],last:'',canUndo:false},support:[],stores:null}, scM=null, scImgTimer=null, scBlob=null;
+let scCtx={names:[],rot:{people:[],last:'',canUndo:false},support:[],stores:null,plates:{}}, scM=null, scImgTimer=null, scBlob=null;
 function scShort(n){ n=String(n||''); return n.length>=3?n.slice(-2):n; }
 function scSup(n){ return scCtx.support.find(x=>x.name===n)||null; }
 function scWho(n){ return scSup(n)?n:scShort(n); }
@@ -2465,7 +2577,7 @@ function scGuess(store){
 }
 let scCtxAt=0, scCtxOld=false;
 function scSetCtx(r){
-  scCtx={names:r.names||[],rot:r.rot||{people:[],last:'',canUndo:false},support:r.support||[],stores:r.stores||null};
+  scCtx={names:r.names||[],rot:r.rot||{people:[],last:'',canUndo:false},support:r.support||[],stores:r.stores||null,plates:r.plates||{}};
   scmNames=r.names||[]; scmKnown=r.known||{}; scmHints=r.hints||[]; scCtxAt=Date.now(); scCtxOld=!r.rot;
 }
 async function scLoadCtx(){
@@ -2516,6 +2628,8 @@ function scRecCount(){ scM.rec.count=Number(scV('sc-rcount')); scEnsureWhos(); s
 /* 進貨：每趟 */
 function scTripWhoOpts(cur){
   let o='<option value="">選人員</option><optgroup label="固定人員">'+scCtx.rot.people.map(n=>scOpt(n,scShort(n),n===cur)).join('')+'</optgroup>';
+  const others=(scCtx.names||[]).filter(x=>scCtx.rot.people.indexOf(x.name)<0);
+  if(others.length) o+='<optgroup label="其他人員（不在輪替）">'+others.map(x=>scOpt(x.name,scShort(x.name),x.name===cur)).join('')+'</optgroup>';
   if(scCtx.support.length) o+='<optgroup label="支援人員">'+scCtx.support.map(m=>scOpt(m.name,m.name,m.name===cur)).join('')+'</optgroup>';
   return o;
 }
@@ -2524,7 +2638,7 @@ function scRenderTrips(){
     const sup=scSup(t.who);
     let h='<div class="sc-t2"><div class="sc-th"><b>第'+(ti+1)+'趟</b><select onchange="scTripWho('+ti+',this.value)">'+scTripWhoOpts(t.who)+'</select><button type="button" aria-label="刪除這一趟" onclick="scDelTrip('+ti+')">✕</button></div>';
     if(sup) h+='<input type="text" placeholder="車牌" value="'+sxEsc(t.plate||'')+'" oninput="scM.trips['+ti+'].plate=this.value;scPv()" style="margin-bottom:8px"><div style="font-size:12px;color:var(--sub);margin:-4px 0 8px">'+(sup.phone?'手機 '+sxEsc(sup.phone):'未填手機')+'　（支援人員：只放進公告，不用回報）</div>';
-    else if(t.who) h+='<div class="sc-slot"><b style="flex:0 0 auto;font-weight:600;color:var(--sub)">回報預設</b><select onchange="scM.trips['+ti+'].ton=this.value">'+SC_TONS.map(x=>scOpt(x,x,x===t.ton)).join('')+'</select><input type="number" min="0" max="99" value="'+sxEsc(t.count)+'" oninput="scM.trips['+ti+'].count=this.value" aria-label="間數"><span style="font-size:13px">間</span></div>';
+    else if(t.who) h+='<input type="text" placeholder="車牌（預設帶入，臨時換車可改）" value="'+sxEsc(t.plate||'')+'" oninput="scM.trips['+ti+'].plate=this.value" style="margin-bottom:8px"><div class="sc-slot"><b style="flex:0 0 auto;font-weight:600;color:var(--sub)">回報預設</b><select onchange="scM.trips['+ti+'].ton=this.value">'+SC_TONS.map(x=>scOpt(x,x,x===t.ton)).join('')+'</select><input type="number" min="0" max="99" value="'+sxEsc(t.count)+'" oninput="scM.trips['+ti+'].count=this.value" aria-label="間數"><span style="font-size:13px">間</span></div>';
     h+=t.items.map((it,ii)=>{
       const hasWh=it.type==='板'||it.type==='籠';
       return '<div class="sc-it"><input type="number" min="0" value="'+sxEsc(it.n)+'" oninput="scItN('+ti+','+ii+',this.value)" aria-label="數量"><select onchange="scItType('+ti+','+ii+',this.value)">'+SC_ITYPES.map(x=>scOpt(x,x==='烏龜車'?'籠烏龜車':x,x===it.type)).join('')+'</select>'
@@ -2534,7 +2648,7 @@ function scRenderTrips(){
     return h+'<button type="button" class="btn btn-outline" style="margin:0;padding:9px" onclick="scAddItem('+ti+')">＋ 加品項</button></div>';
   }).join('');
 }
-function scTripWho(ti,v){ scM.trips[ti].who=v; const sm=scSup(v); scM.trips[ti].plate=sm?(sm.plate||''):''; scRenderTrips(); scPv(); }
+function scTripWho(ti,v){ scM.trips[ti].who=v; const sm=scSup(v); scM.trips[ti].plate=sm?(sm.plate||''):scPlate(v); scRenderTrips(); scPv(); }
 function scItN(ti,ii,v){ scM.trips[ti].items[ii].n=v===''?'':Number(v); scPv(); }
 function scItType(ti,ii,v){ const it=scM.trips[ti].items[ii]; it.type=v; if((v==='板'||v==='籠')&&!it.wh) it.wh='外倉'; scRenderTrips(); scPv(); }
 function scAddItem(ti){ const its=scM.trips[ti].items, last=its[its.length-1]; its.push({n:1,type:last?last.type:'板',wh:last&&last.wh?last.wh:'外倉'}); scRenderTrips(); scPv(); }
@@ -2611,8 +2725,20 @@ function scOthMsg(){
   return lines.join('\n');
 }
 function scMsg(){ const t=scV('sc-type'); return t==='回收'?scRecMsg():(t==='進貨'?scRcvMsg():scOthMsg()); }
+function bfMsg(res){
+  if(!res||!res.success) return '補登失敗：'+((res&&res.error)||'連線失敗');
+  let m='補登完成：'+res.linked+' 趟已標成「已回報」。';
+  if(res.missing&&res.missing.length) m+='\n\n⚠️ 這些人那天沒有出勤紀錄，沒有標（請他們回報，或確認日期）：\n'+res.missing.join('、');
+  if(res.mismatch&&res.mismatch.length) m+='\n\n⚠️ 趟數不一致（行程 vs 出勤紀錄），已照樣連結，請自己確認：\n'+res.mismatch.map(x=>x.name+'：行程 '+x.planned+' 趟／紀錄 '+x.recorded+' 趟').join('\n');
+  return m;
+}
+function bfShow(){
+  const d=scV('sc-date'), row=document.getElementById('sc-bf-row'); if(!row) return;
+  const past=!!d&&d<localDateStr(0); row.style.display=past?'':'none'; if(!past) document.getElementById('sc-bf').checked=false;
+}
 function scPv(){
   if(!scM) return;
+  bfShow();
   const el=document.getElementById('sc-pv'); if(el) el.textContent=scMsg();
   if(scV('sc-type')==='進貨'){ clearTimeout(scImgTimer); scImgTimer=setTimeout(scRenderImg,150); }
 }
@@ -2747,7 +2873,7 @@ async function scSave(){
         if(!t.who){ toast('⚠️ 第 '+(i+1)+' 趟請選人員'); return; }
         if(!items.length){ toast('⚠️ 第 '+(i+1)+' 趟請填品項數量'); return; }
         if(scSup(t.who)) tasks.push({who:t.who,trip:false,plate:(t.plate||'').trim(),items});
-        else tasks.push({who:t.who,trip:true,store:place,area,ton:t.ton||'11噸',count:t.count===''?1:t.count,items});
+        else tasks.push({who:t.who,trip:true,store:place,area,ton:t.ton||'11噸',count:t.count===''?1:t.count,plate:(t.plate||'').trim(),items});
       }
       if(!tasks.length){ toast('⚠️ 請至少加一趟'); return; }
     }
@@ -2758,7 +2884,12 @@ async function scSave(){
     const r=await apiCall({action:'schedSave', ...hdAuth(), id:scV('sc-id'), date, type, title, place, note:scV('sc-note').trim(), time1, time2, tasks, rotate});
     if(r.success){
       if(r.rot) scCtx.rot=r.rot;
+      let bfm='';
+      if(document.getElementById('sc-bf').checked&&document.getElementById('sc-bf-row').style.display!=='none'){
+        try{ const b=await apiCall({action:'schedBackfill', ...hdAuth(), eventId:r.id}); bfm=bfMsg(b); }catch(e){ bfm='補登失敗：連線失敗'; }
+      }
       toast('✅ 已送出，司機登入就會看到'+(r.rot?'（順位已輪替）':'')); closeSheet(); renderSchedMgr();
+      if(bfm) alert(bfm);
       if(!scV('sc-id')) scShowAgain(date);
     } else toast('❌ '+(r.error||'送出失敗'));
   } catch(e){ toast('❌ 連線失敗'); }
@@ -3434,6 +3565,7 @@ async function loadSeniorAccounts(){
       list.innerHTML='<div style="color:#aaa;text-align:center;padding:16px">尚無帳號</div>';
       return;
     }
+    let plates={}; try{ const pr=await apiSwr(Object.assign({action:'plateList'},hdAuth()), loadSeniorAccounts); if(pr&&pr.success) plates=pr.plates||{}; }catch(e){}
     list.innerHTML = result.accounts.map(a=>`
       <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)">
         <div style="display:flex;align-items:center;gap:10px">
@@ -3441,6 +3573,7 @@ async function loadSeniorAccounts(){
           <div>
             <div style="font-size:14px;font-weight:700">${sxEsc(a.name)}</div>
             <div style="font-size:11px;color:var(--sub)">${a.role==='senior'?'幹部':'司機'}</div>
+            <div style="display:flex;gap:6px;margin-top:6px"><input type="text" class="acc-plate" maxlength="20" placeholder="預設車牌" aria-label="預設車牌" value="${sxEsc(plates[a.name]||'')}" style="width:110px;padding:6px 8px;font-size:13px"><button type="button" style="padding:6px 10px;border:none;border-radius:8px;background:var(--pink-l);color:var(--pink);font-size:12px;font-weight:700;cursor:pointer" data-name="${sxEsc(a.name)}" onclick="accPlateSave(this)">儲存車牌</button></div>
           </div>
         </div>
         <button style="padding:6px 12px;border:none;border-radius:8px;background:#fde8e8;color:#e74c3c;font-size:12px;font-weight:700;cursor:pointer" data-name="${sxEsc(a.name)}" onclick="seniorDeleteAccount(this.dataset.name)">🗑️ 刪除</button>
@@ -3448,6 +3581,12 @@ async function loadSeniorAccounts(){
   } catch(e){ list.innerHTML='<div style="color:#aaa;text-align:center;padding:16px">載入失敗</div>'; }
 }
 
+async function accPlateSave(btn){
+  const inp=btn.parentNode.querySelector('.acc-plate');
+  const r=await apiCall(Object.assign({action:'plateSave', target:btn.dataset.name, plate:inp.value.trim()},hdAuth()));
+  if(r&&r.success){ if(scCtx&&scCtx.plates) scCtx.plates=r.plates; toast('✅ '+btn.dataset.name+(inp.value.trim()?' 預設車牌：'+inp.value.trim():' 已清除預設車牌')); }
+  else toast('❌ '+((r&&r.error)||'連線失敗'));
+}
 function openSeniorAddModal(){
   const name = prompt('請輸入新運務士姓名：');
   if(!name || !name.trim()) return;
