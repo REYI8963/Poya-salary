@@ -488,7 +488,9 @@
       <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px">不是常態來的人，沒有系統帳號，所以收不到通知。進貨派任務時可以選，姓名、車牌、手機會放進公告備註。車牌會記住最近一次。</div>
       <div id="ds-sup"></div>
       <div class="fg" style="margin-top:10px"><label>新增支援人員</label><input type="text" id="ds-sn" placeholder="姓名" autocomplete="off">
-        <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="ds-sp" placeholder="車牌" autocomplete="off" style="flex:1;min-width:0"><input type="tel" id="ds-sh" placeholder="手機" autocomplete="off" style="flex:1;min-width:0"></div></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="ds-sp" placeholder="車牌" autocomplete="off" style="flex:1;min-width:0"><input type="tel" id="ds-sh" placeholder="手機" autocomplete="off" style="flex:1;min-width:0"></div>
+        <select id="ds-sc" aria-label="所屬公司" style="margin-top:8px"><option value="德迅通運股份有限公司">所屬公司：德迅通運</option><option value="宜岱通運有限公司">所屬公司：宜岱通運</option></select>
+        <div style="font-size:11px;color:var(--sub);margin-top:4px">進貨派趟次給支援人員時，運費會算到這家公司（不算薪水）</div></div>
       <button type="button" class="btn btn-primary" onclick="dsSupAdd()">＋ 新增支援人員</button>
     </div>
   </div>
@@ -791,7 +793,7 @@
       <div style="display:flex;gap:10px"><div class="fg" style="flex:1"><label>開始下貨</label><input type="time" id="sc-start" oninput="scPv()"></div><div class="fg" style="flex:1"><label>第一車到店</label><input type="time" id="sc-arrive" oninput="scPv()"></div></div>
       <div class="fg"><label>每趟內容</label><div id="sc-trips"></div>
         <button type="button" class="btn btn-outline" style="margin:0" onclick="scAddTrip()">＋ 新增一趟</button>
-        <div style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.6">新增時會沿用上一趟的品項。固定人員這一趟會自動變成待回報任務（預設 11 噸、1 間）；支援人員只放進公告，不用回報。</div></div>
+        <div style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.6">新增時會沿用上一趟的品項。固定人員這一趟會自動變成待回報任務（預設 11 噸、1 間）；支援人員不用回報，送出就依噸數、間數算運費（不算薪水）。</div></div>
     </div>
 
     <div id="sc-sec-oth" style="display:none">
@@ -2237,7 +2239,7 @@ function dsRender(){
   document.getElementById('ds-undo').style.display=rot.canUndo?'':'none';
   document.getElementById('ds-sup').innerHTML=scCtx.support.map((m,i)=>'<div class="sc-t2" data-i="'+i+'"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="text" class="ds-n" value="'+sxEsc(m.name)+'" aria-label="姓名" style="flex:1;min-width:0" onchange="dsSupSave('+i+')">'
     +'<button type="button" class="sc-xbtn" style="flex:0 0 '+(dsArm===m.name?'60':'34')+'px;height:34px;border:none;border-radius:'+(dsArm===m.name?'10px':'50%')+';background:'+(dsArm===m.name?'#e74c3c':'var(--pink-l)')+';color:'+(dsArm===m.name?'#fff':'var(--pink)')+';cursor:pointer" onclick="dsSupDel('+i+')" aria-label="刪除">'+(dsArm===m.name?'確定':'✕')+'</button></div>'
-    +'<div style="display:flex;gap:8px"><input type="text" class="ds-p" value="'+sxEsc(m.plate)+'" placeholder="車牌" aria-label="車牌" style="flex:1;min-width:0" onchange="dsSupSave('+i+')"><input type="tel" class="ds-h" value="'+sxEsc(m.phone)+'" placeholder="手機" aria-label="手機" style="flex:1;min-width:0" onchange="dsSupSave('+i+')"></div></div>').join('')||'<div class="empty" style="padding:12px">還沒有支援人員</div>';
+    +'<div style="display:flex;gap:8px"><input type="text" class="ds-p" value="'+sxEsc(m.plate)+'" placeholder="車牌" aria-label="車牌" style="flex:1;min-width:0" onchange="dsSupSave('+i+')"><input type="tel" class="ds-h" value="'+sxEsc(m.phone)+'" placeholder="手機" aria-label="手機" style="flex:1;min-width:0" onchange="dsSupSave('+i+')"></div>'+'<select class="ds-c" aria-label="所屬公司" onchange="dsSupSave('+i+')" style="margin-top:8px"><option value="德迅通運股份有限公司"'+(m.company==='宜岱通運有限公司'?'':' selected')+'>德迅通運</option><option value="宜岱通運有限公司"'+(m.company==='宜岱通運有限公司'?' selected':'')+'>宜岱通運</option></select><div style="font-size:11px;color:var(--sub);margin-top:4px">所屬公司：進貨派趟次時，運費會算到這家公司</div>'+'</div>').join('')||'<div class="empty" style="padding:12px">還沒有支援人員</div>';
 }
 async function dsRotCall(extra){
   const r=await apiCall({action:'schedRotSave', ...hdAuth(), ...extra});
@@ -2258,14 +2260,14 @@ async function dsSupCall(payload,okMsg){
 }
 async function dsSupAdd(){
   const name=scV('ds-sn').trim(); if(!name){ toast('⚠️ 請輸入姓名'); return; }
-  const ok=await dsSupCall({action:'suppSave', suppName:name, plate:scV('ds-sp').trim(), phone:scV('ds-sh').trim()},'✅ 已新增 '+name);
+  const ok=await dsSupCall({action:'suppSave', suppName:name, plate:scV('ds-sp').trim(), phone:scV('ds-sh').trim(), company:scV('ds-sc')},'✅ 已新增 '+name);
   if(ok){ ['ds-sn','ds-sp','ds-sh'].forEach(id=>{document.getElementById(id).value='';}); }
 }
 function dsSupSave(i){
   const card=document.querySelector('#ds-sup .sc-t2[data-i="'+i+'"]'); const old=scCtx.support[i]; if(!card||!old) return;
   const name=card.querySelector('.ds-n').value.trim();
   if(!name){ toast('⚠️ 姓名不能空白'); dsRender(); return; }
-  dsSupCall({action:'suppSave', oldSuppName:old.name, suppName:name, plate:card.querySelector('.ds-p').value.trim(), phone:card.querySelector('.ds-h').value.trim()},'✅ 已更新');
+  dsSupCall({action:'suppSave', oldSuppName:old.name, suppName:name, plate:card.querySelector('.ds-p').value.trim(), phone:card.querySelector('.ds-h').value.trim(), company:card.querySelector('.ds-c').value},'✅ 已更新');
 }
 function dsSupDel(i){
   const m=scCtx.support[i]; if(!m) return;
@@ -2637,7 +2639,8 @@ function scRenderTrips(){
   document.getElementById('sc-trips').innerHTML=scM.trips.map((t,ti)=>{
     const sup=scSup(t.who);
     let h='<div class="sc-t2"><div class="sc-th"><b>第'+(ti+1)+'趟</b><select onchange="scTripWho('+ti+',this.value)">'+scTripWhoOpts(t.who)+'</select><button type="button" aria-label="刪除這一趟" onclick="scDelTrip('+ti+')">✕</button></div>';
-    if(sup) h+='<input type="text" placeholder="車牌" value="'+sxEsc(t.plate||'')+'" oninput="scM.trips['+ti+'].plate=this.value;scPv()" style="margin-bottom:8px"><div style="font-size:12px;color:var(--sub);margin:-4px 0 8px">'+(sup.phone?'手機 '+sxEsc(sup.phone):'未填手機')+'　（支援人員：只放進公告，不用回報）</div>';
+    if(sup) h+='<input type="text" placeholder="車牌" value="'+sxEsc(t.plate||'')+'" oninput="scM.trips['+ti+'].plate=this.value;scPv()" style="margin-bottom:8px"><div style="font-size:12px;color:var(--sub);margin:-4px 0 8px">'+(sup.phone?'手機 '+sxEsc(sup.phone):'未填手機')+'　（支援人員：不用登入回報，送出就依下面噸數、間數算運費，不算薪水）</div>'
+      +'<div class="sc-slot"><b style="flex:0 0 auto;font-weight:600;color:var(--sub)">運費趟次</b><select onchange="scM.trips['+ti+'].ton=this.value">'+SC_TONS.map(x=>scOpt(x,x,x===t.ton)).join('')+'</select><input type="number" min="0" max="99" value="'+sxEsc(t.count)+'" oninput="scM.trips['+ti+'].count=this.value" aria-label="間數"><span style="font-size:13px">間</span></div>';
     else if(t.who) h+='<input type="text" placeholder="車牌（預設帶入，臨時換車可改）" value="'+sxEsc(t.plate||'')+'" oninput="scM.trips['+ti+'].plate=this.value" style="margin-bottom:8px"><div class="sc-slot"><b style="flex:0 0 auto;font-weight:600;color:var(--sub)">回報預設</b><select onchange="scM.trips['+ti+'].ton=this.value">'+SC_TONS.map(x=>scOpt(x,x,x===t.ton)).join('')+'</select><input type="number" min="0" max="99" value="'+sxEsc(t.count)+'" oninput="scM.trips['+ti+'].count=this.value" aria-label="間數"><span style="font-size:13px">間</span></div>';
     h+=t.items.map((it,ii)=>{
       const hasWh=it.type==='板'||it.type==='籠';
@@ -2872,8 +2875,7 @@ async function scSave(){
         const t=scM.trips[i]; const items=t.items.filter(x=>Number(x.n)>0);
         if(!t.who){ toast('⚠️ 第 '+(i+1)+' 趟請選人員'); return; }
         if(!items.length){ toast('⚠️ 第 '+(i+1)+' 趟請填品項數量'); return; }
-        if(scSup(t.who)) tasks.push({who:t.who,trip:false,plate:(t.plate||'').trim(),items});
-        else tasks.push({who:t.who,trip:true,store:place,area,ton:t.ton||'11噸',count:t.count===''?1:t.count,plate:(t.plate||'').trim(),items});
+        tasks.push({who:t.who,trip:true,store:place,area,ton:t.ton||'11噸',count:t.count===''?1:t.count,plate:(t.plate||'').trim(),items});
       }
       if(!tasks.length){ toast('⚠️ 請至少加一趟'); return; }
     }
