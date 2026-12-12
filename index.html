@@ -260,7 +260,7 @@
   <div class="login-poya">POYA 寶雅</div>
   <div class="login-tagline">LOGISTICS · 運務管理系統</div>
   <div class="login-card">
-    <h2>👤 登入您的帳號</h2>
+    <h2><i data-ic="mine" data-sz="24"></i> 登入您的帳號</h2>
     <p>請選擇姓名並輸入您的專屬密碼</p>
     <select id="login-name" style="width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:12px;font-size:16px;background:var(--pink-ll);color:var(--text);-webkit-appearance:none;margin-bottom:8px">
       <option value="">── 載入中... ──</option>
@@ -424,12 +424,12 @@
   <div class="page" id="page-sched">
     <div id="sc-stats"></div>
     <div class="card" id="my-plate-card">
-      <div class="card-title">🚗 我的預設車牌</div>
+      <div class="card-title"><i data-ic="plate" data-sz="22"></i> 我的預設車牌</div>
       <div style="display:flex;gap:8px"><input type="text" id="my-plate" placeholder="例：905-2" autocomplete="off" maxlength="20" style="flex:1;min-width:0"><button type="button" class="btn btn-outline" style="margin:0;width:auto;padding:0 16px" onclick="saveMyPlate()">儲存</button></div>
       <div style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.6">出勤回報會自動帶入這個車牌。臨時換車，回報時直接改那一次就好，這裡的預設不會變。</div>
     </div>
     <div class="card">
-      <div class="card-title">📆 接下來 7 天</div>
+      <div class="card-title"><i data-ic="calendar" data-sz="22"></i> 接下來 7 天</div>
       <div id="sc-upcoming"></div>
     </div>
     <div class="card">
@@ -506,7 +506,7 @@
   <!-- 幹部帳號管理（獨立分頁） -->
   <div class="page" id="page-disp-set">
     <div class="card">
-      <div class="card-title">🔁 輪替順位</div>
+      <div class="card-title"><i data-ic="rotate" data-sz="22"></i> 輪替順位</div>
       <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px">第一位是下一個輪到的人。派「回收」並送出後，派出去的人會自動移到最後面。</div>
       <div id="ds-rot"></div>
       <div id="ds-rot-add" style="display:flex;gap:6px;align-items:center;margin-top:10px"></div>
@@ -515,7 +515,7 @@
       <button type="button" class="btn btn-outline" id="ds-undo" style="display:none" onclick="dsUndo()">↩ 復原上次輪替</button>
     </div>
     <div class="card">
-      <div class="card-title">🧑‍🔧 支援人員</div>
+      <div class="card-title"><i data-ic="support" data-sz="22"></i> 支援人員</div>
       <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px">不是常態來的人，沒有系統帳號，所以收不到通知。進貨派任務時可以選，姓名、車牌、手機會放進公告備註。車牌會記住最近一次。</div>
       <div id="ds-sup"></div>
       <div class="fg" style="margin-top:10px"><label>新增支援人員</label><input type="text" id="ds-sn" placeholder="姓名" autocomplete="off">
@@ -528,7 +528,7 @@
 
   <div class="page" id="page-store-set">
     <div class="card">
-      <div class="card-title">🏬 店舖明細</div>
+      <div class="card-title"><i data-ic="store" data-sz="22"></i> 店舖明細</div>
       <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px">上傳配送單時，用店號查店名和區域。單子上出現新店，上傳時補好店名和區域就會自動記進來。這裡可以修改或停用（停用的店會保留在舊紀錄裡，辨識到時會提醒）。</div>
       <input type="text" id="st-q" placeholder="搜尋店號或店名" autocomplete="off" oninput="stRender()" style="margin-bottom:8px">
       <div id="stm-list"></div>
@@ -611,7 +611,7 @@
     <div id="iv-alert"></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <div class="card-title" style="margin:0">📦 目前庫存</div>
+        <div class="card-title" style="margin:0"><i data-ic="stock" data-sz="22"></i> 目前庫存</div>
         <button class="chip on" onclick="openIvItemSheet()">＋ 新增品項</button>
       </div>
       <div style="font-size:11px;color:var(--sub);margin:6px 0">點一下品項，就可以登錄領用或進貨</div>
@@ -674,7 +674,7 @@
       </div>
     </div>
     <div class="pdf-preview" id="pdf-preview" style="display:none">
-      <div class="pdf-preview-title">📄 預覽內容</div>
+      <div class="pdf-preview-title"><i data-ic="pdf" data-sz="20"></i> 預覽內容</div>
       <div id="preview-rows"></div>
     </div>
     <button class="btn btn-dl" onclick="exportPDF()">🖨️ 列印 / 儲存為 PDF</button>
@@ -914,7 +914,13 @@ var IC_PATHS = {
   stock: '<path class="tD" d="M6 8v36M42 8v36M6 27h36M6 44h36"/><rect class="fY tD t1" x="10.5" y="14" width="11" height="13" rx="1.5"/><rect class="fK tD t1" x="24.5" y="17" width="13" height="10" rx="1.5"/><rect class="fP tD t1" x="10" y="33.5" width="13" height="10.5" rx="1.5"/><rect class="fY tD t1" x="26" y="31.5" width="10" height="12.5" rx="1.5"/>',
   account: '<rect class="fW tD" x="3.5" y="9" width="41" height="30" rx="4.5"/><path class="fP tD t1" d="M8.5 36c0-6 3.5-8.5 8-8.5s8 2.5 8 8.5z"/><circle class="fS tD t1" cx="16.5" cy="21" r="5"/><path class="tP" d="M30 19h10M30 25h10M30 31h6" style="stroke-width:2.6"/>',
   toolbox: '<path class="tD" d="M17 14v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4"/><rect class="fP tD" x="3.5" y="13" width="41" height="29" rx="4.5"/><path class="tD t1" d="M3.5 26h41"/><rect class="fY tD t1" x="19.5" y="22.5" width="9" height="8" rx="1.8"/>',
-  store: '<rect class="fL tD" x="7" y="21" width="34" height="21" rx="1.5"/><path class="fP tD t1" d="M3.5 21L8 8h32l4.5 13z"/><path class="fW" d="M14.5 8.7h5.5l-1.200 11.5h-5.5zM28 8.7h5.5l2.300 11.5h-5.5z" style="opacity:.9"/><rect class="fP tD t1" x="20" y="29" width="9.5" height="13"/><rect class="fB tD t1" x="10.5" y="26" width="7" height="8" rx="1"/><rect class="fB tD t1" x="32" y="26" width="7" height="8" rx="1"/>'
+  store: '<rect class="fL tD" x="7" y="21" width="34" height="21" rx="1.5"/><path class="fP tD t1" d="M3.5 21L8 8h32l4.5 13z"/><path class="fW" d="M14.5 8.7h5.5l-1.200 11.5h-5.5zM28 8.7h5.5l2.300 11.5h-5.5z" style="opacity:.9"/><rect class="fP tD t1" x="20" y="29" width="9.5" height="13"/><rect class="fB tD t1" x="10.5" y="26" width="7" height="8" rx="1"/><rect class="fB tD t1" x="32" y="26" width="7" height="8" rx="1"/>',
+  truck: '<ellipse class="fK" cx="24" cy="39.5" rx="21" ry="2.2" opacity=".55"/><rect class="fP tD" x="2" y="9" width="27" height="23" rx="2.5"/><path class="fW" d="M6 14h19" style="stroke:#fff;stroke-width:2;opacity:.55"/><path class="fL tD" d="M29 15h8.5l7 8.5V32H29z"/><path class="fB tD t1" d="M32 17.5h5l4.2 5.2H32z"/><rect class="fY" x="43" y="26" width="3.2" height="3" rx="1"/><rect class="fD" x="27" y="31" width="19" height="3.6" rx="1.5"/><circle class="fD" cx="12" cy="35" r="5"/><circle class="fW" cx="12" cy="35" r="1.9"/><circle class="fD" cx="37" cy="35" r="5"/><circle class="fW" cx="37" cy="35" r="1.9"/>',
+  plate: '<rect class="fW tD" x="3" y="14" width="42" height="20" rx="4"/><rect class="fP" x="3" y="14" width="42" height="6" rx="3"/><path class="tD" d="M10 27.5h8M22 27.5h4M30 27.5h8" style="stroke-width:3"/>',
+  support: '<path class="fP tD" d="M6 44c0-8 5-11.5 13-11.5s13 3.5 13 11.5z"/><circle class="fS tD" cx="19" cy="21" r="8"/><path class="fY tD t1" d="M10 19c0-6 3.5-10 9-10s9 4 9 10z"/><path class="tD w8" d="M30 44L42 32"/><path class="tL w4" d="M30 44L42 32"/><circle class="fL tD t1" cx="43" cy="30" r="5"/>',
+  rotate: '<path class="tP" d="M9 22a15 15 0 0 1 26-8" style="stroke-width:4"/><path class="fP tD t1" d="M33 5l5 10-11 1z"/><path class="tD" d="M39 26a15 15 0 0 1-26 8" style="stroke-width:4"/><path class="fY tD t1" d="M15 43l-5-10 11-1z"/>',
+  pin: '<path class="fP tD" d="M24 4a12.5 12.5 0 0 1 12.5 12.5C36.5 27 24 44 24 44S11.5 27 11.5 16.5A12.5 12.5 0 0 1 24 4z"/><circle class="fW tD t1" cx="24" cy="16.5" r="5"/>',
+  receipt: '<path class="fW tD" d="M10 4h28v40l-4.700-3.300L28.700 44 24 40.700 19.300 44l-4.600-3.300L10 44z"/><path class="tP" d="M16 14h16M16 21h16M16 28h9" style="stroke-width:2.600"/><circle class="fY" cx="31" cy="30.5" r="3"/>'
 };
 function ic(name, size, extra) {
   var p = IC_PATHS[name];
@@ -1712,7 +1718,7 @@ function sxRenderPetty(pc){
   const m=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('zh-TW');
   const neg=pc.closing<0;
   box.style.display='block';
-  box.innerHTML=`<div class="card-title">💰 零用金餘額</div>
+  box.innerHTML=`<div class="card-title">${icw('wallet',22)} 零用金餘額</div>
     <div style="text-align:center;font-size:30px;font-weight:900;color:${neg?'#e74c3c':'#27ae60'};margin-bottom:8px">${m(pc.closing)}</div>
     <div style="font-size:13px;line-height:2">
       <div style="display:flex;justify-content:space-between"><span>上月結餘</span><b>${m(pc.opening)}</b></div>
@@ -2229,7 +2235,7 @@ function dspRender(){
         +'<select aria-label="區域" style="flex:0 0 74px;min-width:0" onchange="dspStoreSet('+i+','+j+',\'area\',this.value)"><option value="">區域</option>'+SC_AREAS_LIST.map(a=>'<option'+(a===x.area?' selected':'')+'>'+a+'</option>').join('')+'</select>'+rm+'</div>';
     }).join('');
     const routeOpts=c.stores.map((x,j)=>'<option value="'+j+'"'+(j===c.route?' selected':'')+'>'+sxEsc(x.name||('（新店 '+x.no+'）'))+'</option>').join('');
-    return head+'<div class="dsp-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>🧾 單子 '+(i+1)+' <span style="font-weight:400;font-size:12px;color:var(--sub)">（'+sxEsc(c.src)+'）</span></b><button type="button" class="dsp-x" aria-label="移除這張單子" onclick="dspDelCard('+i+')">✕</button></div>'
+    return head+'<div class="dsp-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>'+icw('receipt',18)+' 單子 '+(i+1)+' <span style="font-weight:400;font-size:12px;color:var(--sub)">（'+sxEsc(c.src)+'）</span></b><button type="button" class="dsp-x" aria-label="移除這張單子" onclick="dspDelCard('+i+')">✕</button></div>'
       +warns.map(w=>'<div class="dsp-warn">'+w+'</div>').join('')
       +'<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;min-width:0"><div style="font-size:11px;color:var(--sub)">日期</div><input type="date" value="'+sxEsc(c.date)+'" onchange="dspSet('+i+',\'date\',this.value)"></div>'
       +'<div style="flex:0 0 96px"><div style="font-size:11px;color:var(--sub)">噸數</div><select onchange="dspSet('+i+',\'ton\',this.value)"><option value="">選噸數</option>'+SC_TONS.map(t=>'<option'+(t===c.ton?' selected':'')+'>'+t+'</option>').join('')+'</select></div></div>'
@@ -2422,18 +2428,18 @@ function scCard(e, withAck){
   const today=localDateStr(0);
   const unrep=mine.some(x=>x.trip&&!x.reported);
   let h='<div class="sc-ev'+(mine.length?' mine':'')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:800">'+scTypeChip(e.type)+' '+sxEsc(e.title)+'</div><div style="font-size:12px;color:var(--sub);white-space:nowrap">'+scDateLabel(e.date)+'</div></div>';
-  if(e.place) h+='<div style="font-size:12px;color:var(--sub);margin-top:4px">📍 '+sxEsc(e.place)+'</div>';
-  if(e.note) h+='<div style="font-size:12px;color:var(--sub);margin-top:2px">📝 '+sxEsc(e.note)+'</div>';
+  if(e.place) h+='<div style="font-size:12px;color:var(--sub);margin-top:4px">'+icw('pin',15)+' '+sxEsc(e.place)+'</div>';
+  if(e.note) h+='<div style="font-size:12px;color:var(--sub);margin-top:2px">'+icw('report',15)+' '+sxEsc(e.note)+'</div>';
   if(scTimeLine(e)) h+='<div style="font-size:12px;color:var(--sub);margin-top:2px">⏰ '+scTimeLine(e)+'</div>';
   if(mine.length){
     h+='<div class="sc-my"><b>你的任務</b>'+(e.type==='配送'?'':e.needsAck?' <span style="color:#e67e22;font-size:12px">'+icw('hourglass',14)+' 未確認</span>':(e.hasMine?' <span style="color:#27ae60;font-size:12px">✅ 已確認</span>':''))+'<br>'
       +mine.map(x=>{
         if(x.trip){
           const dflt=x.store+' '+x.count+'間';
-          return '🚚 <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）'+(x.task&&x.task!==dflt?(e.type==='回收'?'<br>♻️ 回收：':(e.type==='配送'?'<br>🧾 單上：':' '))+sxEsc(x.task):'')
+          return ''+icw('truck',17)+' <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）'+(x.task&&x.task!==dflt?(e.type==='回收'?'<br>'+icw('recycle',15)+' 回收：':(e.type==='配送'?'<br>'+icw('receipt',15)+' 單上：':' '))+sxEsc(x.task):'')
             +(x.reported?' <span style="color:#27ae60;font-size:12px">✅已回報</span>':(e.date<=today?' <span style="color:#e67e22;font-size:12px">'+icw('hourglass',14)+'未回報</span>':''));
         }
-        return (x.who==='全員'?'👥 全員：':'👤 ')+sxEsc(x.task);
+        return (x.who==='全員'?''+icw('all',16)+' 全員：':''+icw('mine',16)+' ')+sxEsc(x.task);
       }).join('<br>')+'</div>';
   } else if(!(e.tasks||[]).length){ h+='<div style="font-size:12px;color:var(--sub);margin-top:6px">這天有行程，不需要特別分工</div>'; }
   if(others.length) h+='<div class="sc-others"><b>其他人：</b>'+others.map(x=>sxEsc(x.who)+'－'+sxEsc(x.trip?x.store:x.task)).join('　')+'</div>';
@@ -2466,7 +2472,7 @@ function recordCardHTML(r,realIdx){
   if(r.transfer) rows+='<div class="record-row"><span class="lbl">轉倉</span><span class="val">'+sxEsc(r.transfer)+'次</span></div>';
   if(r.factory) rows+='<div class="record-row"><span class="lbl">廠提</span><span class="val">'+sxEsc(r.factory)+(r.factoryCount?'（'+sxEsc(r.factoryCount)+'間）':'')+(r.factoryTon?' ['+sxEsc(r.factoryTon)+']':'')+'</span></div>';
   if(r.plate) rows+='<div class="record-row"><span class="lbl">車牌</span><span class="val">'+sxEsc(r.plate)+'</span></div>';
-  return '<div class="record-card"><div class="record-date">📅 '+sxEsc(r.date)+'</div>'+rows+'<div class="record-actions"><button class="btn btn-edit" onclick="openEdit('+realIdx+')">✏️ 修改</button><button class="btn btn-danger" onclick="deleteRecord('+realIdx+')">🗑️ 刪除</button></div></div>';
+  return '<div class="record-card"><div class="record-date">'+icw('calendar',16)+' '+sxEsc(r.date)+'</div>'+rows+'<div class="record-actions"><button class="btn btn-edit" onclick="openEdit('+realIdx+')">✏️ 修改</button><button class="btn btn-danger" onclick="deleteRecord('+realIdx+')">🗑️ 刪除</button></div></div>';
 }
 function scStatsRender(){
   const el=document.getElementById('sc-stats'); if(!el) return;
@@ -2492,7 +2498,7 @@ function scDrawGrid(){
     const dots=types.map(t=>'<i style="background:'+(SC_COL[t]||'#888')+'"></i>').join('');
     const pend=list.some(e=>scEvPending(e,today));
     let tc=0,xc=0; (am[ds]||[]).forEach(o=>{ for(let k=1;k<=ROUTE_COUNT;k++){ if(o.r['r'+k]) tc++; } if(o.r.factory&&o.r.factory!=='無') tc++; xc+=parseInt(o.r.transfer)||0; });
-    const cnt=(tc?'<div class="cal-cnt">🚛'+tc+'</div>':'')+(xc?'<div class="cal-cnt x">🔄'+xc+'</div>':'');
+    const cnt=(tc?'<div class="cal-cnt">'+icw('truck',13)+''+tc+'</div>':'')+(xc?'<div class="cal-cnt x">🔄'+xc+'</div>':'');
     h+='<div class="cal-day'+(ds===today?' today':'')+(att?' has-record':'')+'"'+((att||list.length)?' onclick="scPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div>'+cnt+'<div class="sc-dots">'+dots+'</div>'+(pend?'<div class="cal-pend">'+icw('hourglass',12)+'</div>':'')+'</div>';
   }
   grid.innerHTML=h;
@@ -2503,7 +2509,7 @@ function scFillDay(){
   document.getElementById('sd-title').textContent='📅 '+scDateLabel(scSel);
   const att=scAttMap()[scSel]||[], evs=scEvents.filter(e=>e.date===scSel);
   let h='';
-  if(att.length) h+='<div class="sd-h">🚛 我的出勤紀錄</div>'+att.map(o=>recordCardHTML(o.r,o.idx)).join('');
+  if(att.length) h+='<div class="sd-h">'+icw('truck',20)+' 我的出勤紀錄</div>'+att.map(o=>recordCardHTML(o.r,o.idx)).join('');
   if(evs.length) h+='<div class="sd-h">📋 當天的任務</div>'+evs.map(e=>scCard(e,true)).join('');
   if(!h) h='<div class="empty" style="padding:14px">這天沒有資料</div>';
   document.getElementById('sd-body').innerHTML=h;
@@ -2550,9 +2556,9 @@ function renderTripTodo(){
   const list=(scTrips||[]).filter(x=>!x.reported&&x.date<=today);
   if(!list.length){ el.innerHTML=''; return; }
   const by={}; list.forEach(x=>{(by[x.date]=by[x.date]||[]).push(x);});
-  el.innerHTML='<div class="card" style="border:1.5px solid #f0b27a"><div class="card-title">📆 待回報的任務</div>'
+  el.innerHTML='<div class="card" style="border:1.5px solid #f0b27a"><div class="card-title">'+icw('calendar',22)+' 待回報的任務</div>'
     +Object.keys(by).sort().map(d=>'<div style="margin-bottom:10px"><div style="font-weight:800;font-size:14px">'+scDateLabel(d)+(d<today?' <span style="color:#e74c3c;font-size:12px">'+icw('warn',14)+' 已逾期</span>':'')+'</div>'
-      +'<div style="font-size:13px;line-height:1.7;margin:4px 0">'+by[d].map(x=>'🚚 '+sxEsc(x.store)+'（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）').join('<br>')+'</div>'
+      +'<div style="font-size:13px;line-height:1.7;margin:4px 0">'+by[d].map(x=>''+icw('truck',17)+' '+sxEsc(x.store)+'（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）').join('<br>')+'</div>'
       +'<button class="btn btn-primary" style="margin:0" onclick="fillFromTrips(\''+d+'\')">📝 帶入這 '+by[d].length+' 趟到下方表單</button></div>').join('')+'</div>';
 }
 function fillFromTrips(date){
@@ -2686,7 +2692,7 @@ async function lvDelete(id){
 }
 function lvDayHTML(ds){
   const L=scmLeaves.filter(l=>l.date===ds); if(!L.length) return '';
-  return '<div class="sc-ev" style="border-left:4px solid #e67e22"><div style="font-weight:800;color:#ca6a12">🏖️ 請假（'+L.length+' 人）</div>'
+  return '<div class="sc-ev" style="border-left:4px solid #e67e22"><div style="font-weight:800;color:#ca6a12">'+icw('leave',18)+' 請假（'+L.length+' 人）</div>'
     +L.map(l=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px"><span><b>'+sxEsc(l.name)+'</b>'+(l.note?'　'+sxEsc(l.note):'')+'</span><span style="white-space:nowrap"><button type="button" class="cal-nav" style="width:auto;padding:0 8px;font-size:12px" onclick="lvEditNote(\''+sxEsc(l.id)+'\')">✏️</button> <button type="button" class="cal-nav" style="width:auto;padding:0 8px;font-size:12px" onclick="lvDelete(\''+sxEsc(l.id)+'\')">🗑️</button></span></div>').join('')+'</div>';
 }
 // 派任務前檢查：被派的人當天是否請假
@@ -2712,11 +2718,11 @@ function scmPending(e){
 function scmList(cat){ return scmEvents.filter(e=>!cat||scmEvType(e)===cat); }
 function scmEventHTML(e){
 
-      const tasks=(e.tasks||[]).map(x=>(x.who==='全員'?'👥 全員':'👤 '+sxEsc(x.who))+'：'+(x.trip?'🚚 <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）':'')+(x.trip&&x.task!==x.store+' '+x.count+'間'&&e.type==='回收'?' ♻️ 回收：':(x.trip&&e.type==='配送'?' 🧾 ':''))+sxEsc(x.trip&&x.task===x.store+' '+x.count+'間'?'':x.task)+(x.plate?' 🚗'+sxEsc(x.plate):'')).join('<br>');
+      const tasks=(e.tasks||[]).map(x=>(x.who==='全員'?''+icw('all',15)+' 全員':''+icw('mine',15)+' '+sxEsc(x.who))+'：'+(x.trip?''+icw('truck',16)+' <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）':'')+(x.trip&&x.task!==x.store+' '+x.count+'間'&&e.type==='回收'?' '+icw('recycle',14)+' 回收：':(x.trip&&e.type==='配送'?' '+icw('receipt',14)+' ':''))+sxEsc(x.trip&&x.task===x.store+' '+x.count+'間'?'':x.task)+(x.plate?' '+icw('plate',14)+''+sxEsc(x.plate):'')).join('<br>');
       const st=e.type==='配送'?'':(e.status||[]).map(x=>'<span style="display:inline-block;margin:2px 8px 2px 0;font-size:12px">'+sxEsc(x.name)+' '+(x.ack?'✅':icw('hourglass',14))+'</span>').join('');
-      const tr=(e.trips||[]).map(t=>'<div style="font-size:12px;margin-top:2px">🚚 '+sxEsc(t.store)+'：'+t.status.map(x=>sxEsc(x.name)+(x.reported?'✅':icw('hourglass',14))).join(' ')+'</div>').join('');
+      const tr=(e.trips||[]).map(t=>'<div style="font-size:12px;margin-top:2px">'+icw('truck',16)+' '+sxEsc(t.store)+'：'+t.status.map(x=>sxEsc(x.name)+(x.reported?'✅':icw('hourglass',14))).join(' ')+'</div>').join('');
       return '<div class="sc-ev"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:800">'+scTypeChip(e.type)+' '+sxEsc(e.title)+'</div><div style="font-size:12px;color:var(--sub);white-space:nowrap">'+scDateLabel(e.date)+'</div></div>'
-        +(e.place?'<div style="font-size:12px;color:var(--sub);margin-top:4px">📍 '+sxEsc(e.place)+'</div>':'')+(e.note?'<div style="font-size:12px;color:var(--sub)">📝 '+sxEsc(e.note)+'</div>':'')+(scTimeLine(e)?'<div style="font-size:12px;color:var(--sub)">⏰ '+scTimeLine(e)+'</div>':'')
+        +(e.place?'<div style="font-size:12px;color:var(--sub);margin-top:4px">'+icw('pin',15)+' '+sxEsc(e.place)+'</div>':'')+(e.note?'<div style="font-size:12px;color:var(--sub)">'+icw('report',15)+' '+sxEsc(e.note)+'</div>':'')+(scTimeLine(e)?'<div style="font-size:12px;color:var(--sub)">⏰ '+scTimeLine(e)+'</div>':'')
         +(tasks?'<div class="sc-my" style="font-size:13px">'+tasks+'</div>':'<div style="font-size:12px;color:var(--sub);margin-top:6px">（無分工，只通知）</div>')
         +(st?'<div style="margin-top:6px"><span style="font-size:11px;color:var(--sub)">確認：</span>'+st+'</div>':'')
         +(tr?'<div style="margin-top:4px"><span style="font-size:11px;color:var(--sub)">回報：</span>'+tr+'</div>':'')
@@ -3251,7 +3257,7 @@ function showSeniorDayDetail(ds){
   if(!recs.length) return;
   const m=ds.match(/^(\d{4})-(\d{2})-(\d{2})/);
   const dateLabel=m?parseInt(m[2])+'/'+parseInt(m[3]):ds;
-  let html=`<div style="font-size:14px;font-weight:700;margin-bottom:12px">📅 ${dateLabel} 出勤（${recs.length}人）</div>`;
+  let html=`<div style="font-size:14px;font-weight:700;margin-bottom:12px">${icw('calendar',18)} ${dateLabel} 出勤（${recs.length}人）</div>`;
   recs.forEach(r=>{
     const routes=[];
     for(let n=1;n<=ROUTE_COUNT;n++){
@@ -3267,7 +3273,7 @@ function showSeniorDayDetail(ds){
       ?r.factory+(r.factoryCount?'（'+r.factoryCount+'間）':'')+(r.factoryTon?'['+r.factoryTon+']':''):'';
     html+=`<div style="background:var(--pink-ll);border-radius:10px;padding:12px;margin-bottom:8px;border:1px solid var(--border)">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <div style="font-size:13px;font-weight:700;color:var(--pink)">👤 ${r.name}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--pink)">${icw('mine',18)} ${r.name}</div>
         <div style="font-size:11px;color:var(--sub)">${r.plate||''}</div>
       </div>
       ${routes.map((rt,i)=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(0,0,0,0.05)"><span style="color:var(--sub)">趟次${i+1}</span><span style="font-weight:600">${rt}</span></div>`).join('')}
@@ -3279,7 +3285,7 @@ function showSeniorDayDetail(ds){
   const detail=document.getElementById('senior-day-detail');
   if(detail){
     detail.innerHTML=`<div class="card" style="margin-top:12px">
-      <div class="card-title">📅 ${dateLabel} 出勤明細（${recs.length}人）</div>
+      <div class="card-title">${icw('calendar',18)} ${dateLabel} 出勤明細（${recs.length}人）</div>
       ${html}
     </div>`;
     detail.scrollIntoView({behavior:'smooth', block:'nearest'});
@@ -3453,7 +3459,7 @@ function showDayDetail(ds){
     }
     if(r.transfer)rows+=`<div class="record-row"><span class="lbl">轉倉</span><span class="val">${r.transfer}次</span></div>`;
     if(r.factory)rows+=`<div class="record-row"><span class="lbl">廠提</span><span class="val">${r.factory}${r.factoryCount?'（'+r.factoryCount+'間）':''}${r.factoryTon?' ['+r.factoryTon+']':''}</span></div>`;
-    return`<div class="record-card"><div class="record-date">📅 ${r.date}</div>${rows}</div>`;
+    return`<div class="record-card"><div class="record-date">${icw('calendar',16)} ${r.date}</div>${rows}</div>`;
   }).join('');
 }
 
@@ -3681,7 +3687,7 @@ function loadMyRecords(){
     if(r.factory)rows+=`<div class="record-row"><span class="lbl">廠提</span><span class="val">${r.factory}${r.factoryCount?'（'+r.factoryCount+'間）':''}${r.factoryTon?' ['+r.factoryTon+']':''}</span></div>`;
     if(r.plate)rows+=`<div class="record-row"><span class="lbl">車牌</span><span class="val">${r.plate}</span></div>`;
     return`<div class="record-card">
-      <div class="record-date">📅 ${r.date}</div>${rows}
+      <div class="record-date">${icw('calendar',16)} ${r.date}</div>${rows}
       <div class="record-actions">
         <button class="btn btn-edit" onclick="openEdit(${realIdx})">✏️ 修改</button>
         <button class="btn btn-danger" onclick="deleteRecord(${realIdx})">🗑️ 刪除</button>
@@ -3818,11 +3824,11 @@ function showSeniorCalDetail(ds){
   // 在 cal-detail 顯示
   const detail=document.getElementById('senior-cal-detail');
   const dateLabel=m?parseInt(m[2])+'/'+parseInt(m[3]):ds;
-  detail.innerHTML=`<div class="card"><div class="card-title">📅 ${dateLabel} 出勤狀況（${recs.length}人）</div>`+recs.map(r=>{
+  detail.innerHTML=`<div class="card"><div class="card-title">${icw('calendar',18)} ${dateLabel} 出勤狀況（${recs.length}人）</div>`+recs.map(r=>{
     const routes=[];
     for(let n=1;n<=ROUTE_COUNT;n++){if(r['r'+n])routes.push(r['r'+n]+(r['a'+n]?'('+r['a'+n]+')':'')+(r['t'+n]?'['+r['t'+n]+']':''));}
     return `<div class="record-card" style="margin-bottom:8px">
-      <div class="record-date">👤 ${sxEsc(r.name)}</div>
+      <div class="record-date">${icw('mine',18)} ${sxEsc(r.name)}</div>
       ${routes.map((rt,i)=>`<div class="record-row"><span class="lbl">趟次${i+1}</span><span class="val">${sxEsc(rt)}</span></div>`).join('')}
       ${r.factory&&r.factory!=='無'?`<div class="record-row"><span class="lbl">廠提</span><span class="val">${sxEsc(r.factory)}</span></div>`:''}
       ${r.transfer?`<div class="record-row"><span class="lbl">轉倉</span><span class="val">${r.transfer}次</span></div>`:''}
