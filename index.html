@@ -2015,9 +2015,11 @@ async function dspSuggest(pid){
   }
 }
 function dspMake(s,src,pid){
-  return {id:++dspSeq, pid:pid||dspNewPh(src), src:src, date:s.date||'', ton:s.ton||'', tonRaw:s.tonRaw||'', hasTotal:s.hasTotal!==false,
+  const c={id:++dspSeq, pid:pid||dspNewPh(src), src:src, date:s.date||'', ton:s.ton||'', tonRaw:s.tonRaw||'', hasTotal:s.hasTotal!==false,
     stores:(s.stores||[]).map(x=>({no:x.no||'',name:x.name||'',area:x.area||'',known:!!x.known,stopped:!!x.stopped})),
-    route:0, driver:'', count:String((s.stores||[]).length), countManual:false};
+    route:0, driver:'', count:'', countManual:false};
+  c.count=String(dspPoints(c));
+  return c;
 }
 function dspMakeFar(s,src,pid){ const c=dspMake(s,src,pid); c.route=dspFar(c); return c; }
 function dspWait(msg,ms){
@@ -2081,7 +2083,14 @@ function dspPhPlate(pid,v){ if(dspPh[pid]) dspPh[pid].plate=v; }
 const DSP_FAR={'雲林':4,'嘉義':3,'高雄':2,'台南':1};
 function dspFar(c){ let b=0,bv=-1; for(let i=0;i<c.stores.length;i++){ const v=DSP_FAR[c.stores[i].area]||0; if(v>bv){bv=v;b=i;} } return b; }
 function dspRoutePick(c){ if(c.route>=c.stores.length||c.route<0) c.route=dspFar(c); }
-function dspSync(c){ if(!c.countManual) c.count=String(c.stores.length); dspRoutePick(c); }
+// 外島（澎湖、金門、馬祖，或店舖備註寫「外島」）：貨統一送到港口，不管幾間都只算 1 個點
+function dspIsIsland(x){
+  const nm=String(x.name||''); if(/^(澎湖|金門|馬祖)/.test(nm)) return true;
+  const s=(scCtx.stores||[]).find(y=>x.no?y.no===x.no:y.name===nm);
+  return !!(s&&String(s.note||'').indexOf('外島')>=0);
+}
+function dspPoints(c){ let n=0,isl=0; c.stores.forEach(x=>{ if(dspIsIsland(x)) isl++; else n++; }); return n+(isl?1:0); }
+function dspSync(c){ if(!c.countManual) c.count=String(dspPoints(c)); dspRoutePick(c); }
 function dspSet(i,k,v){ const c=dspCards[i]; if(!c) return; c[k]=v; if(k==='count') c.countManual=true; }
 function dspDelCard(i){ dspCards.splice(i,1); dspRender(); }
 function dspDelStore(i,j){ const c=dspCards[i]; if(!c) return; c.stores.splice(j,1); if(j<c.route) c.route--; else if(j===c.route) c.route=-1; dspSync(c); dspRender(); }
@@ -2136,7 +2145,7 @@ function dspRender(){
       +warns.map(w=>'<div class="dsp-warn">'+w+'</div>').join('')
       +'<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;min-width:0"><div style="font-size:11px;color:var(--sub)">日期</div><input type="date" value="'+sxEsc(c.date)+'" onchange="dspSet('+i+',\'date\',this.value)"></div>'
       +'<div style="flex:0 0 96px"><div style="font-size:11px;color:var(--sub)">噸數</div><select onchange="dspSet('+i+',\'ton\',this.value)"><option value="">選噸數</option>'+SC_TONS.map(t=>'<option'+(t===c.ton?' selected':'')+'>'+t+'</option>').join('')+'</select></div></div>'
-      +'<div style="font-size:11px;color:var(--sub);margin-top:8px">這張單子的店（'+c.stores.length+' 間）</div>'+(rows||'<div style="font-size:12px;color:var(--sub);padding:6px 0">還沒有店</div>')
+      +'<div style="font-size:11px;color:var(--sub);margin-top:8px">這張單子的店（'+c.stores.length+' 間'+(dspPoints(c)!==c.stores.length?'，外島合起來算 1 個點，間數預設 '+dspPoints(c):'')+'）</div>'+(rows||'<div style="font-size:12px;color:var(--sub);padding:6px 0">還沒有店</div>')
       +'<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="dsp-add-'+i+'" placeholder="輸入店號加入（例 0113）" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn btn-outline" style="margin:0;width:auto;padding:0 14px" onclick="dspAddStore('+i+')">加入</button></div>'
       +'<div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;min-width:0"><div style="font-size:11px;color:var(--sub)">路線（從上面挑一間店名）</div><select onchange="dspSet('+i+',\'route\',Number(this.value))">'+(routeOpts||'<option value="0">（先加店）</option>')+'</select></div>'
       +'<div style="flex:0 0 70px"><div style="font-size:11px;color:var(--sub)">間數</div><input type="number" inputmode="numeric" min="0" max="99" value="'+sxEsc(c.count)+'" onchange="dspSet('+i+',\'count\',this.value)"></div></div>'
