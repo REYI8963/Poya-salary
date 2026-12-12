@@ -381,6 +381,19 @@
   </div>
 
   <!-- 庫存 -->
+  <div class="page" id="page-leave">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <button class="cal-nav" onclick="leaveMonthGo(-1)">‹</button>
+        <div id="leave-label" style="font-weight:800"></div>
+        <button class="cal-nav" onclick="leaveMonthGo(1)">›</button>
+      </div>
+      <div style="font-size:12px;color:#888;line-height:1.6">請假由幹部登記，這裡只供查看。每人請假天數可以用來計算底薪。</div>
+    </div>
+    <div id="leave-sum"></div>
+    <div id="leave-list"></div>
+  </div>
+
   <div class="page" id="page-sched">
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
@@ -639,6 +652,13 @@
     <h3 id="sched-day-title"></h3>
     <div id="sched-day-content" style="max-height:65vh;overflow-y:auto"></div>
     <div class="modal-actions"><button class="btn-modal-cancel" onclick="closeModal('sched-day-modal')">關閉</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="leave-new-modal">
+  <div class="modal">
+    <h3>🏖️ 幹部有新的請假登記</h3>
+    <div id="leave-new-content" style="max-height:60vh;overflow-y:auto;margin:10px 0"></div>
+    <div class="modal-actions"><button class="btn-modal-save" onclick="ackNewLeave()">我知道了</button></div>
   </div>
 </div>
 <div class="modal-bg" id="petty-new-modal">
@@ -1821,6 +1841,7 @@ function buildTabs() {
     {id:'expview', g:'co', label:'💸 本月支出'},
     {id:'salary', g:'dr', label:'\u{1F4B0} \u85AA\u8CC7\u6982\u6CC1'},
     {id:'sched', g:'dr', label:'🗓️ 行程'},
+    {id:'leave', g:'dr', label:'🏖️ 請假'},
     {id:'calendar', g:'dr', label:'\u{1F4C5} \u51FA\u52E4\u6708\u66C6'},
     {id:'expense', g:'ac', label:'💸 本月支出／零用金'},
     {id:'inventory', g:'ac', label:'📦 庫存<span class="rd" id="inv-rd"></span>'},
@@ -1885,6 +1906,7 @@ function showTab(t,el) {
   if(t==='expview') loadExpView();
   if(t==='inventory') loadInventory();
   if(t==='sched') loadSched();
+  if(t==='leave') loadLeave();
   if(t==='supp') loadSupp();
   if(t==='salary') loadSalary();
   if(t==='calendar') renderCalendar();
@@ -1919,7 +1941,7 @@ function cleanDate(dateStr) { const m=String(dateStr||'').match(/^(\d{4}-\d{2}-\
 function fmtDate(dateStr) { const m=String(dateStr||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?parseInt(m[2])+'/'+parseInt(m[3]):String(dateStr||''); }
 
 // 較慢的「查詢」結果暫存 60 秒：切換月份、切回頁籤時不用重打；任何寫入動作（新增、修改、刪除…）都會清空暫存
-const CACHEABLE_ACTIONS = ['getFreightSummary','getExpenses','getSummary','getAllRecords','schedGet','invGet','getSettings','getFreightSettings','getDeductions'];
+const CACHEABLE_ACTIONS = ['getFreightSummary','getExpenses','getSummary','getAllRecords','schedGet','invGet','getSettings','getFreightSettings','getDeductions','leaveRecent','leaveList','autoStatus'];
 const API_CACHE_TTL = 60000;
 const apiCache = {};
 const apiStale = {};
@@ -1952,12 +1974,63 @@ async function apiCall(data, opts) {
 // 登入後：先檢查幹部新支出，再在背景預先載入常用資料（之後切換分頁幾乎秒開）
 async function afterLogin() {
   try { await checkNewPetty(); } catch(e) {}
+  checkNewLeave().catch(function(){});
   try { await apiCall(schedParams()); } catch(e) {}
   try { await apiCall(expParams()); } catch(e) {}
   try { await apiCall(calParams()); } catch(e) {}
   try { await apiCall(salaryParams()); } catch(e) {}
   try { await apiCall({action:'getSettings', password:adminPw}); } catch(e) {}
   try { await apiCall({action:'getFreightSettings', password:adminPw}); } catch(e) {}
+}
+// ===== 請假 =====
+var leaveY = 0, leaveM = 0;
+function lvShort(d) { var p = String(d).split('-'); return Number(p[1]) + '/' + Number(p[2]) + '(' + '日一二三四五六'.charAt(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()) + ')'; }
+function leaveMonthGo(d) { leaveM += d; if (leaveM < 0) { leaveM = 11; leaveY--; } if (leaveM > 11) { leaveM = 0; leaveY++; } loadLeave(); }
+async function loadLeave() {
+  if (!leaveY) { var n = new Date(); leaveY = n.getFullYear(); leaveM = n.getMonth(); }
+  document.getElementById('leave-label').textContent = (leaveY - 1911) + '年' + (leaveM + 1) + '月';
+  var sumBox = document.getElementById('leave-sum'), box = document.getElementById('leave-list');
+  box.innerHTML = '<div class="empty" style="padding:20px">🔄 載入中...</div>'; sumBox.innerHTML = '';
+  try {
+    var r = await apiCall({action:'leaveList', password:adminPw, year:leaveY, month:leaveM + 1});
+    if (!r.success) { box.innerHTML = '<div class="empty">❌ ' + escHtml(r.error || '無法載入') + '</div>'; return; }
+    var L = r.list || [];
+    if (!L.length) { box.innerHTML = '<div class="empty" style="padding:20px">這個月沒有請假登記</div>'; return; }
+    var by = {}, order = [];
+    L.forEach(function(x) { if (!by[x.name]) { by[x.name] = []; order.push(x.name); } by[x.name].push(x); });
+    order.sort();
+    sumBox.innerHTML = '<div class="card"><div class="card-title">🏖️ 每人請假天數（共 ' + L.length + ' 天）</div>' + order.map(function(nm) {
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;font-weight:800"><span>' + escHtml(nm) + '</span><span style="color:#ca6a12">' + by[nm].length + ' 天</span></div><div style="font-size:12px;color:var(--sub);margin-top:3px;line-height:1.7">' + by[nm].map(function(x) { return lvShort(x.date) + (x.note ? '（' + escHtml(x.note) + '）' : ''); }).join('、') + '</div></div>';
+    }).join('') + '</div>';
+    var days = {}, dk = [];
+    L.forEach(function(x) { if (!days[x.date]) { days[x.date] = []; dk.push(x.date); } days[x.date].push(x); });
+    dk.sort();
+    box.innerHTML = '<div class="card"><div class="card-title">依日期</div>' + dk.map(function(d) {
+      return '<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:13px"><b>' + lvShort(d) + '</b>　' + days[d].map(function(x) { return escHtml(x.name) + (x.note ? '（' + escHtml(x.note) + '）' : ''); }).join('、') + '</div>';
+    }).join('') + '</div>';
+  } catch (e) { box.innerHTML = '<div class="empty">❌ 連線失敗</div>'; }
+}
+function leaveSeen() { try { return JSON.parse(localStorage.getItem('poya_seen_leave') || '[]'); } catch (e) { return []; } }
+function leaveKey(x) { return x.id + '|' + x.date + '|' + x.note; }
+async function checkNewLeave() {
+  var r = await apiCall({action:'leaveRecent', password:adminPw});
+  if (!r || !r.success) return;
+  var seen = leaveSeen(), fresh = (r.list || []).filter(function(x) { return seen.indexOf(leaveKey(x)) === -1; });
+  if (!fresh.length) return;
+  window._newLeaveKeys = fresh.map(leaveKey);
+  var groups = {}, order = [];
+  fresh.forEach(function(x) { var k = x.batch + '|' + x.name + '|' + x.note; if (!groups[k]) { groups[k] = { name: x.name, note: x.note, by: x.by, dates: [] }; order.push(k); } groups[k].dates.push(x.date); });
+  document.getElementById('leave-new-content').innerHTML = '<div style="font-size:13px;color:var(--sub);margin-bottom:6px">共 ' + fresh.length + ' 個請假日</div>' + order.map(function(k) {
+    var g = groups[k]; g.dates.sort();
+    return '<div class="nx-row"><div><div style="font-weight:700">' + escHtml(g.name) + (g.note ? '　<span style="font-weight:600;color:#ca6a12">' + escHtml(g.note) + '</span>' : '') + '</div><div style="font-size:12px;color:var(--sub);margin-top:2px;line-height:1.7">' + g.dates.map(lvShort).join('、') + '（' + g.dates.length + ' 天）　登記：' + escHtml(g.by) + '</div></div></div>';
+  }).join('');
+  document.getElementById('leave-new-modal').classList.add('show');
+}
+function ackNewLeave() {
+  var seen = leaveSeen().concat(window._newLeaveKeys || []);
+  try { localStorage.setItem('poya_seen_leave', JSON.stringify(seen.slice(-800))); } catch (e) {}
+  window._newLeaveKeys = [];
+  closeModal('leave-new-modal');
 }
 function pettySeen() { try { return JSON.parse(localStorage.getItem('poya_seen_petty') || '[]'); } catch(e) { return []; } }
 async function checkNewPetty() {

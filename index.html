@@ -428,6 +428,7 @@
     <div id="scm-overdue"></div>
     <div id="scm-cards"></div>
     <div id="scm-list"></div>
+    <button class="fab" id="lv-fab" style="bottom:208px;background:linear-gradient(135deg,#e67e22,#ca6a12)" onclick="openLeaveSheet()">🏖️ 請假登記</button>
     <button class="fab" id="dsp-fab" style="bottom:148px;background:linear-gradient(135deg,#2980b9,#1f6391)" onclick="openDspSheet()">📷 上傳配送單</button>
     <button class="fab" onclick="openSchedSheet()">＋ 派任務</button>
   </div>
@@ -816,6 +817,19 @@
 <div class="sheet" id="sheet-day">
   <div class="sheet-h"><b id="sd-title"></b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
   <div class="sheet-b" id="sd-body" style="padding-bottom:20px"></div>
+</div>
+<div class="sheet" id="sheet-leave">
+  <div class="sheet-h"><b>🏖️ 請假登記</b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
+  <div class="sheet-b">
+    <div class="fg"><label>誰請假（可複選）</label><div id="lv-names" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
+    <div class="fg"><label>請假日期（整天）</label>
+      <div style="display:flex;gap:6px;align-items:center"><input type="date" id="lv-d1" style="flex:1;min-width:0"><span style="color:var(--sub)">到</span><input type="date" id="lv-d2" style="flex:1;min-width:0"></div>
+      <div style="font-size:11px;color:var(--sub);margin-top:4px">只請一天，「到」可以不填。連續幾天就填起迄日。</div>
+      <button type="button" class="btn btn-outline" style="margin-top:6px" onclick="lvAddDates()">＋ 加入這些日期</button>
+      <div id="lv-dates" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div>
+    <div class="fg"><label>備註（選填）</label><input type="text" id="lv-note" maxlength="60" placeholder="例：事假、病假、特休" autocomplete="off"></div>
+  </div>
+  <div class="sheet-f"><button class="btn btn-primary" id="lv-save-btn" onclick="lvSave()">✅ 登記請假（並通知老闆）</button></div>
 </div>
 <div class="sheet" id="sheet-mday">
   <div class="sheet-h"><b id="smd-title"></b><button class="sheet-x" onclick="closeSheet()" aria-label="關閉">✕</button></div>
@@ -2159,6 +2173,8 @@ async function dspSave(){
   const keys=Object.keys(groups);
   const warns=[]; keys.forEach(k=>{ const w=scDupWarn(groups[k].date,groups[k].tasks,''); if(w) warns.push(w); });
   if(warns.length&&!confirm(warns.join('\n')+'\n\n還是要送出嗎？')) return;
+  { const lws=[]; for(const k of keys){ const lw=await scLeaveWarn([groups[k].date],groups[k].tasks); if(lw) lws.push(lw.split('\n').slice(1).join('')); }
+    if(lws.length&&!confirm('⚠️ 注意：這些人當天已登記請假\n'+lws.join('、')+'\n\n還是要送出嗎？')) return; }
   const btn=document.getElementById('dsp-save-btn'); btn.disabled=true; btn.textContent='送出中...'; dspBusy=true;
   let done=0, fail='';
   const bfOn=document.getElementById('dsp-bf-row').style.display!=='none'&&document.getElementById('dsp-bf').checked, bfIds=[];
@@ -2511,12 +2527,82 @@ async function renderSchedMgr(){
   try {
     const r=await apiSwr({action:'schedGet', ...hdAuth(), year:scmYear, month:scmMonth0+1}, renderSchedMgr);
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
-    scSetCtx(r); scmEvents=(r.events||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.date<b.x.date?-1:(a.x.date>b.x.date?1:a.i-b.i)).map(o=>o.x);
+    scSetCtx(r); scmLeaves=r.leaves||[]; scmEvents=(r.events||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.date<b.x.date?-1:(a.x.date>b.x.date?1:a.i-b.i)).map(o=>o.x);
     const od=document.getElementById('scm-overdue');
     od.innerHTML=(r.overdue||[]).length?'<div class="card" style="border:1.5px solid #e74c3c"><div class="card-title" style="color:#e74c3c">⚠️ 逾期未回報（近 30 天）</div><div style="font-size:13px;line-height:1.8">'
       +r.overdue.map(x=>scDateLabel(x.date)+' '+sxEsc(x.title)+'｜'+sxEsc(x.store)+'－<b>'+sxEsc(x.name)+'</b>').join('<br>')+'</div></div>':'';
     scmRenderCards(); scmRenderCal(); if(scmDayOpen()) scmFillDay();
   } catch(e){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ 連線失敗</div>'; }
+}
+let scmLeaves=[];
+const LV_CHIP='display:inline-block;padding:6px 12px;border-radius:16px;border:1.5px solid var(--border);font-size:13px;font-weight:700;cursor:pointer;background:#fff';
+let lvSel={}, lvDates=[];
+function lvDateList(a,b){
+  const out=[]; if(!a) return out; if(!b||b<a) b=a;
+  const p=a.split('-').map(Number), q=b.split('-').map(Number);
+  const d=new Date(p[0],p[1]-1,p[2]), e=new Date(q[0],q[1]-1,q[2]);
+  while(d<=e&&out.length<40){ out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')); d.setDate(d.getDate()+1); }
+  return out;
+}
+function openLeaveSheet(){
+  lvSel={}; lvDates=[];
+  const d=localDateStr(0); document.getElementById('lv-d1').value=d; document.getElementById('lv-d2').value=''; document.getElementById('lv-note').value='';
+  lvRender(); openSheet('sheet-leave');
+}
+function lvRender(){
+  const ppl=(scCtx.names||[]).filter(x=>x.role==='driver'||x.role==='senior').map(x=>x.name);
+  document.getElementById('lv-names').innerHTML=ppl.map(n=>'<span style="'+LV_CHIP+(lvSel[n]?';border-color:#e67e22;background:#fdf1e3;color:#ca6a12':'')+'" onclick="lvTogglePerson(\''+sxEsc(n)+'\')">'+(lvSel[n]?'✓ ':'')+sxEsc(n)+'</span>').join('')||'<span style="color:var(--sub);font-size:12px">（沒有司機名單）</span>';
+  document.getElementById('lv-dates').innerHTML=lvDates.map(x=>'<span style="'+LV_CHIP+';border-color:#e67e22;color:#ca6a12" onclick="lvRemoveDate(\''+x+'\')">'+scShortDate(x)+' ✕</span>').join('');
+}
+function lvTogglePerson(n){ if(lvSel[n]) delete lvSel[n]; else lvSel[n]=1; lvRender(); }
+function lvRemoveDate(d){ lvDates=lvDates.filter(x=>x!==d); lvRender(); }
+function lvAddDates(){
+  const a=document.getElementById('lv-d1').value, b=document.getElementById('lv-d2').value;
+  if(!a){ toast('⚠️ 請選擇日期'); return; }
+  const l=lvDateList(a,b); if(l.length>=40){ toast('⚠️ 一次最多 31 天'); return; }
+  l.forEach(x=>{ if(lvDates.indexOf(x)<0) lvDates.push(x); }); lvDates.sort();
+  document.getElementById('lv-d1').value=''; document.getElementById('lv-d2').value=''; lvRender();
+}
+async function lvSave(){
+  if(!lvDates.length){ const a=document.getElementById('lv-d1').value; if(a) lvAddDates(); }
+  const names=Object.keys(lvSel);
+  if(!names.length){ toast('⚠️ 請選擇誰請假'); return; }
+  if(!lvDates.length){ toast('⚠️ 請加入請假日期'); return; }
+  if(lvDates.length>31){ toast('⚠️ 一次最多 31 天'); return; }
+  const btn=document.getElementById('lv-save-btn'); btn.disabled=true; btn.textContent='登記中...';
+  try {
+    const r=await apiCall({action:'leaveSave', ...hdAuth(), names, dates:lvDates, note:document.getElementById('lv-note').value.trim()});
+    if(r.success){ toast('✅ 已登記 '+r.added+' 筆'+(r.skipped?'（'+r.skipped+' 筆已登記過，略過）':'')); closeSheet(); scmEvents=[]; renderSchedMgr(); }
+    else toast('❌ '+(r.error||'失敗'));
+  } catch(e){ toast('❌ 連線失敗'); }
+  btn.disabled=false; btn.textContent='✅ 登記請假（並通知老闆）';
+}
+async function lvEditNote(id){
+  const x=scmLeaves.find(l=>l.id===id); if(!x) return;
+  const v=prompt(x.name+' '+scShortDate(x.date)+' 的備註：', x.note||''); if(v===null) return;
+  try { const r=await apiCall({action:'leaveUpdate', ...hdAuth(), id, note:v.trim()}); if(r.success){ toast('✅ 已修改'); scmEvents=[]; renderSchedMgr(); } else toast('❌ '+(r.error||'失敗')); } catch(e){ toast('❌ 連線失敗'); }
+}
+async function lvDelete(id){
+  const x=scmLeaves.find(l=>l.id===id); if(!x) return;
+  if(!confirm('刪除 '+x.name+' '+scShortDate(x.date)+' 的請假？')) return;
+  try { const r=await apiCall({action:'leaveDelete', ...hdAuth(), id}); if(r.success){ toast('✅ 已刪除'); scmEvents=[]; renderSchedMgr(); } else toast('❌ '+(r.error||'失敗')); } catch(e){ toast('❌ 連線失敗'); }
+}
+function lvDayHTML(ds){
+  const L=scmLeaves.filter(l=>l.date===ds); if(!L.length) return '';
+  return '<div class="sc-ev" style="border-left:4px solid #e67e22"><div style="font-weight:800;color:#ca6a12">🏖️ 請假（'+L.length+' 人）</div>'
+    +L.map(l=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px"><span><b>'+sxEsc(l.name)+'</b>'+(l.note?'　'+sxEsc(l.note):'')+'</span><span style="white-space:nowrap"><button type="button" class="cal-nav" style="width:auto;padding:0 8px;font-size:12px" onclick="lvEditNote(\''+sxEsc(l.id)+'\')">✏️</button> <button type="button" class="cal-nav" style="width:auto;padding:0 8px;font-size:12px" onclick="lvDelete(\''+sxEsc(l.id)+'\')">🗑️</button></span></div>').join('')+'</div>';
+}
+// 派任務前檢查：被派的人當天是否請假
+async function scLeaveWarn(dates, tasks){
+  const ms={}; dates.forEach(d=>{ ms[d.slice(0,7)]=1; });
+  const bad=[];
+  for(const ym of Object.keys(ms)){
+    let L;
+    if(ym===scmYear+'-'+String(scmMonth0+1).padStart(2,'0')) L=scmLeaves;
+    else { try { const r=await apiCall({action:'leaveList', ...hdAuth(), year:Number(ym.slice(0,4)), month:Number(ym.slice(5,7))}); L=(r&&r.success)?r.list:[]; } catch(e){ L=[]; } }
+    L.forEach(l=>{ if(dates.indexOf(l.date)>=0&&tasks.some(t=>t.who===l.name)&&bad.indexOf(l.name+' '+scShortDate(l.date))<0) bad.push(l.name+' '+scShortDate(l.date)); });
+  }
+  return bad.length?'⚠️ 注意：這些人當天已登記請假\n'+bad.join('、'):'';
 }
 let scmCat='', scmSel='';
 function scmEvType(e){ return SC_TYPE_ORDER.indexOf(e.type)<0?'其他':e.type; }
@@ -2559,20 +2645,20 @@ function scmRenderCal(){
   let g=SC_WD.map(x=>'<div style="text-align:center;font-size:11px;color:var(--sub);font-weight:700">'+x+'</div>').join('');
   for(let i=0;i<first;i++) g+='<div class="cal-day empty-day"></div>';
   for(let d=1;d<=days;d++){
-    const ds=pre+'-'+String(d).padStart(2,'0'), L=by[ds]||[];
+    const ds=pre+'-'+String(d).padStart(2,'0'), L=by[ds]||[], LVn=scmLeaves.filter(l=>l.date===ds).length;
     const types=SC_TYPE_ORDER.filter(t=>L.some(e=>scmEvType(e)===t));
     const dots=types.map(t=>'<i style="background:'+(SC_COL[t]||'#888')+'"></i>').join('');
-    g+='<div class="cal-day'+(ds===today?' today':'')+(L.length?' has-record':'')+'"'+(L.length?' onclick="scmPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(L.some(scmPending)?'<div class="cal-pend">⏳</div>':'')+'</div>';
+    g+='<div class="cal-day'+(ds===today?' today':'')+((L.length||LVn)?' has-record':'')+'"'+((L.length||LVn)?' onclick="scmPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(LVn?'<div style="font-size:9px;color:#ca6a12;font-weight:800;line-height:1.1">🏖️'+LVn+'</div>':'')+(L.some(scmPending)?'<div class="cal-pend">⏳</div>':'')+'</div>';
   }
   const legend=['配送','進貨','回收'].concat(scmList('其他').length?['其他']:[]).map(t=>'<span style="margin-right:10px"><span class="scf-dot" style="background:'+SC_COL[t]+'"></span>'+t+'</span>').join('');
   box.innerHTML='<div class="card"><div style="font-size:12px;margin-bottom:8px">'+(scmCat?'<b>只看：'+scmCat+'</b>　':'')+legend+'</div><div class="cal-grid">'+g+'</div>'+(evs.length?'':'<div class="empty" style="padding:14px">這個月還沒有行程，按右下角「＋ 派任務」</div>')+'</div>';
 }
 function scmDayOpen(){ const s=document.getElementById('sheet-mday'); return !!(s&&s.classList.contains('open')); }
 function scmFillDay(){
-  const evs=scmList(scmCat).filter(e=>e.date===scmSel);
-  if(!evs.length){ closeSheet(); return; }
+  const evs=scmList(scmCat).filter(e=>e.date===scmSel), lvh=lvDayHTML(scmSel);
+  if(!evs.length&&!lvh){ closeSheet(); return; }
   document.getElementById('smd-title').textContent='📅 '+scDateLabel(scmSel)+(scmCat?'・'+scmCat:'');
-  document.getElementById('smd-body').innerHTML=evs.map(scmEventHTML).join('');
+  document.getElementById('smd-body').innerHTML=lvh+evs.map(scmEventHTML).join('');
 }
 function scmPick(ds){ scmSel=ds; scmFillDay(); openSheet('sheet-mday'); }
 let scmKnown={}, scmHints=[];
@@ -2899,6 +2985,7 @@ async function scSave(){
     }
   }
   { const dup=scDupWarn(date,tasks,scV('sc-id')); if(dup&&!confirm(dup+'\n\n還是要送出嗎？')) return; }
+  { const lw=await scLeaveWarn([date],tasks); if(lw&&!confirm(lw+'\n\n還是要派嗎？')) return; }
   const btn=document.getElementById('sc-save-btn'); btn.disabled=true; btn.textContent='送出中...';
   try {
     const r=await apiCall({action:'schedSave', ...hdAuth(), id:scV('sc-id'), date, type, title, place, note:scV('sc-note').trim(), time1, time2, tasks, rotate});
