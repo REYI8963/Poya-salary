@@ -1,0 +1,18 @@
+{
+  "id": "./index.html",
+  "name": "寶雅出勤系統",
+  "short_name": "寶雅出勤",
+  "description": "寶雅運務士出勤回報、行程與薪資",
+  "lang": "zh-TW",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d30b68",
+  "theme_color": "#e8317a",
+  "icons": [
+    { "src": "icons/icon-driver-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-driver-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-driver-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

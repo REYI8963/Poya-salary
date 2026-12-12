@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest-admin.webmanifest">
+<meta name="theme-color" content="#e8317a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="寶雅後台">
+<link rel="apple-touch-icon" href="icons/apple-touch-admin.png">
+<link rel="icon" type="image/png" href="icons/icon-admin-192.png">
 <title>POYA 寶雅 管理後台</title>
 <style>
   :root {
@@ -196,8 +204,10 @@
     <h2>🔐 管理員登入</h2>
     <p>請輸入管理員密碼</p>
     <input type="password" id="admin-pw" placeholder="請輸入密碼">
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-size:14px;font-weight:600"><input type="checkbox" id="keep-login" style="width:18px;height:18px;margin:0"> 保持登入（只限自己的手機）</label>
     <button class="btn-login-admin" onclick="adminLogin()">進入後台 →</button>
     <div class="login-error" id="login-error">❌ 密碼錯誤</div>
+    <div id="pwa-hint" style="display:none;margin-top:14px;padding:10px 12px;border:1.5px dashed #e8317a;border-radius:10px;background:#fff5f9;color:#2a1520;font-size:12.5px;line-height:1.7;text-align:left"></div>
   </div>
 </div>
 
@@ -737,6 +747,16 @@ window.onload = () => {
   document.getElementById('deduct-month').value = now2.getFullYear()+'-'+String(now2.getMonth()+1).padStart(2,'0');
   document.getElementById('deduct-modal-month').value = now2.getFullYear()+'-'+String(now2.getMonth()+1).padStart(2,'0');
   document.getElementById('admin-pw').addEventListener('keydown', e=>{if(e.key==='Enter')adminLogin();});
+  // 保持登入：有存才自動登入；確定密碼已改（驗證失敗）才清掉，網路不通不會清
+  try {
+    const kp = localStorage.getItem('poya_admin_keep');
+    if (kp) {
+      apiCall({action:'verifyAdmin', password:kp}).then(v=>{
+        if (v && v.success) { document.getElementById('admin-pw').value = kp; document.getElementById('keep-login').checked = true; adminLogin(); }
+        else { try { localStorage.removeItem('poya_admin_keep'); } catch(e) {} }
+      }).catch(()=>{});
+    }
+  } catch(e) {}
 };
 
 function updateLabels() {
@@ -1818,6 +1838,7 @@ async function adminLogin() {
     if (!v || !v.success) { err.style.display='block'; return; }
   } catch(e) { err.style.display='block'; return; }
   adminPw = pw;
+  try { const kl=document.getElementById('keep-login'); if (kl && kl.checked) localStorage.setItem('poya_admin_keep', pw); else localStorage.removeItem('poya_admin_keep'); } catch(e) {}
   clearApiCache();
   err.style.display='none';
   currentRole = 'admin';
@@ -1887,6 +1908,7 @@ async function refreshInvDot() {
 }
 
 function adminLogout() {
+  try { localStorage.removeItem('poya_admin_keep'); } catch(e) {}
   clearApiCache();
   currentRole='';
   document.getElementById('login-screen').style.display='flex';
@@ -2480,6 +2502,58 @@ async function saveRates() {
     else toast('❌ 儲存失敗');
   } catch(e){ toast('❌ 連線失敗'); }
 }
+
+/* ===== PWA：註冊快取程式、新版本提示、安裝提示 ===== */
+(function(){
+  var isStandalone = function(){ try { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch(e){ return false; } };
+  window.pwaIsStandalone = isStandalone;
+  var bar = function(msg, btnText, onBtn){
+    var el = document.getElementById('pwa-bar');
+    if (!el) { el = document.createElement('div'); el.id = 'pwa-bar'; el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#2a1520;color:#fff;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.3)'; document.body.appendChild(el); }
+    el.innerHTML = '';
+    var s = document.createElement('span'); s.textContent = msg; el.appendChild(s);
+    var b = document.createElement('button'); b.textContent = btnText; b.style.cssText = 'background:#e8317a;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-weight:700;font-size:14px'; b.onclick = onBtn; el.appendChild(b);
+  };
+  // 1) 註冊快取程式（只在 https 或 localhost）
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+  // 2) 新版本提示：回到前景時，看網頁檔有沒有被更新（不需要手動改版本號）
+  var sig0 = null;
+  var sigOf = function(){
+    return fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function(r){ return (r.headers.get('etag') || '') + '|' + (r.headers.get('last-modified') || '') + '|' + (r.headers.get('content-length') || ''); }).catch(function(){ return null; });
+  };
+  window.pwaCheckUpdate = function(){
+    return sigOf().then(function(s){
+      if (!s || s === '||') return false;
+      if (sig0 === null) { sig0 = s; return false; }
+      if (s !== sig0) { bar('有新版本了', '點一下更新', function(){ location.reload(); }); return true; }
+      return false;
+    });
+  };
+  window.addEventListener('load', function(){ setTimeout(window.pwaCheckUpdate, 3000); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') window.pwaCheckUpdate(); });
+  if (!/jsdom/i.test(navigator.userAgent)) setInterval(function(){ if (document.visibilityState === 'visible') window.pwaCheckUpdate(); }, 30 * 60 * 1000);
+  // 3) 安裝提示（登入畫面下方）
+  var deferred = null;
+  var hintOff = function(){ try { return localStorage.getItem('poya_pwa_hint_off') === '1'; } catch(e){ return false; } };
+  var render = function(){
+    var box = document.getElementById('pwa-hint'); if (!box) return;
+    if (isStandalone() || hintOff()) { box.style.display = 'none'; return; }
+    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua);
+    var html = '';
+    if (deferred) html = '📲 可以把它裝到手機桌面，像 App 一樣開：<br><button type="button" id="pwa-install-btn" style="margin-top:6px;background:#e8317a;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:700;font-size:14px">安裝 App</button>';
+    else if (ios) html = '📲 加到手機桌面，像 App 一樣開：<br>用 <b>Safari</b> 開這個網頁，按下方「分享 ⬆️」→「<b>加入主畫面</b>」';
+    else html = '📲 加到手機桌面：用 Chrome 開啟，按右上角「⋮」→「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」';
+    box.innerHTML = '<div style="position:relative;padding-right:18px">' + html + '<span id="pwa-hint-x" style="position:absolute;right:0;top:0;cursor:pointer;opacity:.6">✕</span></div>';
+    box.style.display = 'block';
+    var x = document.getElementById('pwa-hint-x'); if (x) x.onclick = function(){ try { localStorage.setItem('poya_pwa_hint_off', '1'); } catch(e){} box.style.display = 'none'; };
+    var ib = document.getElementById('pwa-install-btn'); if (ib) ib.onclick = function(){ if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function(){ deferred = null; render(); }); };
+  };
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; render(); });
+  window.addEventListener('appinstalled', function(){ deferred = null; render(); });
+  window.addEventListener('load', render);
+})();
 </script>
 </body>
 </html>
