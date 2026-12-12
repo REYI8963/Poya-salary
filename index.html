@@ -147,9 +147,14 @@
   .ic { flex:none; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
   .ic * { fill:none; stroke:none; }
   .ic .fP { fill:#E6007E; } .ic .fL { fill:#FFEBF0; } .ic .fY { fill:#FFB300; } .ic .fD { fill:#1E222B; }
-  .ic .fK { fill:#F7B7D0; } .ic .fS { fill:#FFDCC2; } .ic .fW { fill:#fff; }
+  .ic .fK { fill:#F7B7D0; } .ic .fS { fill:#FFDCC2; } .ic .fW { fill:#fff; } .ic .fB { fill:#BFE3F5; } .ic .fYL { fill:#FFD966; } .ic .fYD { fill:#E39B00; }
   .ic .tP { stroke:#E6007E; stroke-width:2.4; } .ic .tD { stroke:#1E222B; stroke-width:2.4; } .ic .tL { stroke:#E5E7EB; } .ic .tW { stroke:#fff; }
   .ic .t1 { stroke-width:1.8; } .ic .w8 { stroke-width:8; } .ic .w4 { stroke-width:4; } .ic .w5 { stroke-width:5; }
+  .fab .fab-ic { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; margin:-3px 8px -3px -8px; border-radius:50%; background:#fff; vertical-align:middle; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .ic-w.sm { vertical-align:-3px; margin:0 1px; }
+  .scf b { display:flex; align-items:center; gap:6px; }
+  .tab .ic-w { vertical-align:middle; margin-right:4px; margin-top:-2px; }
+  .tab:not(.on) .ic { opacity:.6; filter:saturate(.6); }
   .gnav-btn:not(.on) .ic { opacity:.55; filter:saturate(.55); }
   .gnav-btn.on { color:var(--pink); }
   .gnav-btn.on::before { content:''; position:absolute; top:0; left:25%; right:25%; height:3px; border-radius:0 0 3px 3px; background:var(--pink); }
@@ -294,11 +299,11 @@
     <div class="tab" id="harddrop-tab" data-g="report" data-t="harddrop" style="display:none" onclick="showTab('harddrop',this)">🚧 困下費</div>
     <div class="tab" id="sched-tab" data-g="mine" data-t="sched" onclick="showTab('sched',this)">📆 月曆<span class="rd" id="sched-rd"></span></div>
     <div class="tab" data-g="mine" data-t="salary" onclick="showTab('salary',this)">💰 本月薪資</div>
-    <div class="tab" data-g="mine" data-t="download" onclick="showTab('download',this)">⬇️ PDF匯出</div>
-    <div class="tab" id="senior-trips-tab" data-g="all" data-t="senior-trips" style="display:none" onclick="showTab('senior-trips',this)">📊 全員趟次</div>
-    <div class="tab" id="senior-cal-tab" data-g="all" data-t="senior-cal" style="display:none" onclick="showTab('senior-cal',this)">👥 全員月曆</div>
-    <div class="tab" id="sched-mgr-tab" data-g="all" data-t="sched-mgr" style="display:none" onclick="showTab('sched-mgr',this)">🗓️ 行程管理</div>
-    <div class="tab" id="senior-pdf-tab" data-g="all" data-t="senior-pdf" style="display:none" onclick="showTab('senior-pdf',this)">🖨️ PDF匯出（全員）</div>
+    <div class="tab" data-g="mine" data-t="download" onclick="showTab('download',this)"><i data-ic="pdf" data-sz="20"></i>PDF匯出</div>
+    <div class="tab" id="senior-trips-tab" data-g="all" data-t="senior-trips" style="display:none" onclick="showTab('senior-trips',this)"><i data-ic="trips" data-sz="20"></i>全員趟次</div>
+    <div class="tab" id="senior-cal-tab" data-g="all" data-t="senior-cal" style="display:none" onclick="showTab('senior-cal',this)"><i data-ic="calendar" data-sz="20"></i>全員月曆</div>
+    <div class="tab" id="sched-mgr-tab" data-g="all" data-t="sched-mgr" style="display:none" onclick="showTab('sched-mgr',this)"><i data-ic="route" data-sz="20"></i>行程管理</div>
+    <div class="tab" id="senior-pdf-tab" data-g="all" data-t="senior-pdf" style="display:none" onclick="showTab('senior-pdf',this)"><i data-ic="pdf" data-sz="20"></i>PDF匯出（全員）</div>
     <div class="tab" id="expense-tab" data-g="company" data-t="expense" style="display:none" onclick="showTab('expense',this)">💸 支出／零用金</div>
     <div class="tab" id="inv-tab" data-g="company" data-t="inv" style="display:none" onclick="showTab('inv',this)">📦 庫存<span class="rd" id="inv-rd"></span></div>
     <div class="tab" id="senior-acc-tab" data-g="system" data-t="senior-acc" style="display:none" onclick="showTab('senior-acc',this)">👤 帳號管理</div>
@@ -435,7 +440,7 @@
       </div>
       <div class="cal-grid" id="sc-head"></div>
       <div class="cal-grid" id="sc-grid"></div>
-      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.8"><span style="color:#2980b9">●</span> 配送　<span style="color:#f47920">●</span> 進貨　<span style="color:#3aaa35">●</span> 回收　<span style="color:#1a73e8">●</span> 其他<br>粉紅底＝這天有出勤紀錄　🚛＝趟次　🔄＝轉倉（不計入趟次）　⏳＝還沒回報／確認<br>點有顏色或粉紅底的日期，看當天的出勤紀錄和任務</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.8"><span style="color:#2980b9">●</span> 配送　<span style="color:#f47920">●</span> 進貨　<span style="color:#3aaa35">●</span> 回收　<span style="color:#1a73e8">●</span> 其他<br>粉紅底＝這天有出勤紀錄　🚛＝趟次　🔄＝轉倉（不計入趟次）　<i data-ic="hourglass" data-sz="13"></i>＝還沒回報／確認<br>點有顏色或粉紅底的日期，看當天的出勤紀錄和任務</div>
     </div>
   </div>
 
@@ -447,15 +452,15 @@
         <div id="scm-label" style="font-weight:800;font-size:15px"></div>
         <button class="cal-nav" onclick="scmMonth(1)">›</button>
       </div>
-      <div style="font-size:11px;color:var(--sub);line-height:1.6">月曆上的顏色點代表當天有哪幾類行程；點上面的圖卡可以只看某一類，再點一次取消；點日期看明細。✅＝已按「我知道了」　⏳＝還沒確認。修改任務後，受影響的人會再跳出提醒。</div>
+      <div style="font-size:11px;color:var(--sub);line-height:1.6">月曆上的顏色點代表當天有哪幾類行程；點上面的圖卡可以只看某一類，再點一次取消；點日期看明細。✅＝已按「我知道了」　<i data-ic="hourglass" data-sz="13"></i>＝還沒確認。修改任務後，受影響的人會再跳出提醒。</div>
     </div>
     <div id="scm-again"></div>
     <div id="scm-overdue"></div>
     <div id="scm-cards"></div>
     <div id="scm-list"></div>
-    <button class="fab" id="lv-fab" style="bottom:208px;background:linear-gradient(135deg,#e67e22,#ca6a12)" onclick="openLeaveSheet()">🏖️ 請假登記</button>
-    <button class="fab" id="dsp-fab" style="bottom:148px;background:linear-gradient(135deg,#2980b9,#1f6391)" onclick="openDspSheet()">📷 上傳配送單</button>
-    <button class="fab" onclick="openSchedSheet()">＋ 派任務</button>
+    <button class="fab" id="lv-fab" style="bottom:208px;background:linear-gradient(135deg,#e67e22,#ca6a12)" onclick="openLeaveSheet()"><span class="fab-ic"><i data-ic="leave" data-sz="24"></i></span>請假登記</button>
+    <button class="fab" id="dsp-fab" style="bottom:148px;background:linear-gradient(135deg,#2980b9,#1f6391)" onclick="openDspSheet()"><span class="fab-ic"><i data-ic="camera" data-sz="24"></i></span>上傳配送單</button>
+    <button class="fab" onclick="openSchedSheet()"><span class="fab-ic"><i data-ic="dispatch" data-sz="24"></i></span>派任務</button>
   </div>
 
   <!-- 全員 PDF 匯出（幹部） -->
@@ -889,7 +894,20 @@ var IC_PATHS = {
   mine: '<path class="fP tD" d="M8 44c0-8 6-12 16-12s16 4 16 12z"/><rect class="fW" x="27" y="38.5" width="7" height="3" rx="1"/><circle class="fS tD" cx="24" cy="22" r="9"/><path class="fP tD" d="M14.5 20c0-7 4-12 9.5-12s9.5 5 9.5 12z"/><path class="fP tD" d="M12 20h24l-1 3.2H13z"/><circle class="fD" cx="20" cy="26.5" r="1.2"/><circle class="fD" cx="28" cy="26.5" r="1.2"/><path class="tD t1" d="M21 30q3 2.4 6 0"/>',
   all: '<path class="fK tD t1" d="M2 37c0-6 4-9 9-9s9 3 9 9z"/><circle class="fS tD t1" cx="11" cy="20" r="5"/><path class="fK tD t1" d="M28 37c0-6 4-9 9-9s9 3 9 9z"/><circle class="fS tD t1" cx="37" cy="20" r="5"/><path class="fP tD" d="M10 42c0-8 5-12 14-12s14 4 14 12z"/><circle class="fS tD" cx="24" cy="21" r="6.5"/><path class="fP tD" d="M17.5 19c0-6 3-10 6.5-10s6.5 4 6.5 10z"/><path class="fP tD t1" d="M16 19h16l-.8 2.4H16.8z"/>',
   company: '<rect class="fL tD" x="5" y="13" width="25" height="29" rx="2"/><rect class="fP tD t1" x="5" y="8" width="25" height="7" rx="2"/><rect class="fP" x="10" y="20" width="4" height="4" rx="1"/><rect class="fP" x="17" y="20" width="4" height="4" rx="1"/><rect class="fP" x="24" y="20" width="3.5" height="4" rx="1"/><rect class="fP" x="10" y="28" width="4" height="4" rx="1"/><rect class="fP" x="17" y="28" width="4" height="4" rx="1"/><rect class="fP tD t1" x="23" y="29" width="14" height="11" rx="2"/><path class="fL tD t1" d="M37 32h5l3.5 4.5V40H37z"/><circle class="fD" cx="28" cy="41.5" r="3.2"/><circle class="fD" cx="41" cy="41.5" r="3.2"/>',
-  system: '<g transform="translate(20 27)"><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(0)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(45)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(90)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(135)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(180)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(225)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(270)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(315)"/><circle class="fP tD" r="11"/><circle class="fW tD t1" r="4.5"/></g><g transform="translate(38 10)"><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(0)"/><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(90)"/><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(180)"/><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(270)"/><circle class="fY tD t1" r="5"/><circle class="fW" r="1.8"/></g><path class="tD w8" d="M29 44L42 31"/><path class="tL w4" d="M29 44L42 31"/><circle class="fL tD t1" cx="43" cy="28" r="5.5"/><path class="tW w4" d="M43 28l3.5-3.5"/>'
+  system: '<g transform="translate(20 27)"><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(0)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(45)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(90)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(135)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(180)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(225)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(270)"/><rect class="fP tD t1" x="-3" y="-16" width="6" height="7" rx="1.5" transform="rotate(315)"/><circle class="fP tD" r="11"/><circle class="fW tD t1" r="4.5"/></g><g transform="translate(38 10)"><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(0)"/><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(90)"/><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(180)"/><rect class="fY tD t1" x="-2" y="-8" width="4" height="4" rx="1" transform="rotate(270)"/><circle class="fY tD t1" r="5"/><circle class="fW" r="1.8"/></g><path class="tD w8" d="M29 44L42 31"/><path class="tL w4" d="M29 44L42 31"/><circle class="fL tD t1" cx="43" cy="28" r="5.5"/><path class="tW w4" d="M43 28l3.5-3.5"/>',
+  trips: '<rect class="fP tD t1" x="5" y="30" width="5.5" height="12" rx="1.5"/><rect class="fP tD t1" x="12.5" y="21" width="5.5" height="21" rx="1.5"/><rect class="fP tD t1" x="20" y="11" width="5.5" height="31" rx="1.5"/><rect class="fP tD t1" x="26" y="27" width="12" height="12" rx="2"/><path class="fL tD t1" d="M38 30h4.5l3.5 4.5V39H38z"/><circle class="fD" cx="31" cy="41" r="3.2"/><circle class="fD" cx="42.5" cy="41" r="3.2"/>',
+  calendar: '<rect class="fW tD" x="6" y="9" width="36" height="34" rx="5"/><path class="fP" d="M6 14.5a5.5 5.5 0 0 1 5.5-5.5h25a5.5 5.5 0 0 1 5.5 5.5V20H6z"/><path class="tD" d="M15 5.5v7M33 5.5v7"/><rect class="fK" x="12" y="25" width="5" height="4.5" rx="1"/><rect class="fK" x="21.5" y="25" width="5" height="4.5" rx="1"/><rect class="fP" x="31" y="25" width="5" height="4.5" rx="1"/><rect class="fK" x="12" y="33" width="5" height="4.5" rx="1"/><rect class="fP" x="21.5" y="33" width="5" height="4.5" rx="1"/><rect class="fK" x="31" y="33" width="5" height="4.5" rx="1"/>',
+  route: '<path class="fP tD t1" d="M13 5a8.5 8.5 0 0 1 8.5 8.5C21.5 20 13 29 13 29S4.5 20 4.5 13.5A8.5 8.5 0 0 1 13 5z"/><circle class="fW" cx="13" cy="13.5" r="3.2"/><path class="tP" d="M13 30v5a5 5 0 0 0 5 5h8"/><path class="tD" d="M36 28V7"/><path class="fP tD t1" d="M36 7h10l-3.5 4.5L46 16H36z"/><circle class="fW tD" cx="36" cy="38" r="7"/><path class="tD t1" d="M36 33.5V38l3 2"/>',
+  pdf: '<path class="fW tD" d="M11 4h18l9 9v31H11z"/><path class="tD t1" d="M29 4v9h9"/><rect class="fP" x="5" y="17" width="25" height="12" rx="3"/><text class="fW" x="17.5" y="26.2" font-size="8.5" font-weight="800" text-anchor="middle" font-family="Arial,Helvetica,sans-serif">PDF</text><path class="tP" d="M24.5 32v8M20.5 36.5l4 4 4-4"/>',
+  leave: '<rect class="fW tD" x="4" y="8" width="34" height="32" rx="5"/><path class="fP" d="M4 13.5A5.5 5.5 0 0 1 9.5 8h23A5.5 5.5 0 0 1 38 13.5V19H4z"/><path class="tD" d="M13 4.5v6.5M29 4.5v6.5"/><rect class="fK" x="9" y="24" width="5" height="4.5" rx="1"/><rect class="fK" x="18" y="24" width="5" height="4.5" rx="1"/><rect class="fK" x="9" y="32" width="5" height="4.5" rx="1"/><circle class="fY tD t1" cx="36" cy="36" r="10"/><path class="tD" d="M34 45.5c1-5 2-8.500 4-12" style="stroke-width:2.2"/><path class="fP tD t1" d="M38 33.500c-3.500-4.500-9-4-11.500-.5 4-.8 8 0 11.500.5zM38 33.500c3.500-4.500 9-4 11.500-.5-4-.8-8 0-11.500.5zM38 33.500c-1.500-4.500.5-7.500 4-8.500-1 3.500-2 5.500-4 8.500z"/><circle class="fD" cx="38.500" cy="35" r="1.300"/>',
+  camera: '<path class="fK tD" d="M17 11h14l3 5H14z"/><rect class="fP tD" x="4" y="15" width="40" height="27" rx="5"/><circle class="fW tD" cx="24" cy="29" r="9.5"/><circle class="fD" cx="24" cy="29" r="5.2"/><circle class="fW" cx="22.2" cy="27.2" r="1.6"/><rect class="fY" x="35" y="19" width="5" height="3.2" rx="1.2"/>',
+  dispatch: '<rect class="fL tP" x="5" y="9" width="28" height="35" rx="4"/><rect class="fP" x="12" y="5" width="14" height="8" rx="2.5"/><path class="tP" d="M19 21v14M12 28h14" style="stroke-width:3.4"/><circle class="fW tD" cx="36" cy="35" r="10"/><circle class="fP" cx="36" cy="35" r="3.2"/><path class="tD t1" d="M26.5 33l6 1.2M45.5 33l-6 1.2M36 45V38.5"/>',
+  warn: '<path class="fL tP" d="M24 6.5L44 40.5H4z" style="stroke-width:3.400"/><path class="tP" d="M24 19v10.5" style="stroke-width:3.600"/><circle class="fP" cx="24" cy="35" r="2.300"/>',
+  trucks: '<g transform="translate(19 -1) scale(.62)"><rect class="fK tD t1" x="2" y="9" width="27" height="23" rx="2.5"/><path class="fL tD t1" d="M29 15h8.5l7 8.5V32H29z"/><circle class="fD" cx="12" cy="35" r="4"/><circle class="fD" cx="37" cy="35" r="4"/></g><g transform="translate(11 6) scale(.62)"><rect class="fK tD t1" x="2" y="9" width="27" height="23" rx="2.5"/><path class="fL tD t1" d="M29 15h8.5l7 8.5V32H29z"/><circle class="fD" cx="12" cy="35" r="4"/><circle class="fD" cx="37" cy="35" r="4"/></g><g transform="translate(0 10) scale(0.8)"><ellipse class="fK" cx="24" cy="39.5" rx="21" ry="2.2" opacity=".55"/><rect class="fP tD" x="2" y="9" width="27" height="23" rx="2.5"/><path class="fW" d="M6 14h19" style="stroke:#fff;stroke-width:2;opacity:.55"/><path class="tD t1" d="M2 28h27" style="opacity:.0"/><path class="fL tD" d="M29 15h8.5l7 8.5V32H29z"/><path class="fB tD t1" d="M32 17.5h5l4.200 5.200H32z"/><rect class="fY" x="43" y="26" width="3.2" height="3" rx="1"/><rect class="fD" x="27" y="31" width="19" height="3.600" rx="1.500"/><circle class="fD" cx="12" cy="35" r="5"/><circle class="fW" cx="12" cy="35" r="1.900"/><circle class="fD" cx="37" cy="35" r="5"/><circle class="fW" cx="37" cy="35" r="1.900"/></g>',
+  daily: '<g transform="translate(0 9) scale(0.78)"><ellipse class="fK" cx="24" cy="39.5" rx="21" ry="2.2" opacity=".55"/><rect class="fP tD" x="2" y="9" width="27" height="23" rx="2.5"/><path class="fW" d="M6 14h19" style="stroke:#fff;stroke-width:2;opacity:.55"/><path class="tD t1" d="M2 28h27" style="opacity:.0"/><path class="fL tD" d="M29 15h8.5l7 8.5V32H29z"/><path class="fB tD t1" d="M32 17.5h5l4.200 5.200H32z"/><rect class="fY" x="43" y="26" width="3.2" height="3" rx="1"/><rect class="fD" x="27" y="31" width="19" height="3.600" rx="1.500"/><circle class="fD" cx="12" cy="35" r="5"/><circle class="fW" cx="12" cy="35" r="1.900"/><circle class="fD" cx="37" cy="35" r="5"/><circle class="fW" cx="37" cy="35" r="1.900"/></g><path class="tD t1" d="M3 44h28" stroke-dasharray="3 3.500"/><circle class="fW tD" cx="38" cy="12" r="9"/><path class="tD t1" d="M38 6.500V12l4 2.500"/>',
+  box: '<path class="fYL tD t1" d="M24 15L42 22.500L24 30L6 22.500z"/><path class="fY tD t1" d="M6 22.500L24 30V46L6 38.500z"/><path class="fYD tD t1" d="M42 22.500L24 30V46L42 38.500z"/><path class="fW" d="M14.500 18.600L32.500 26.100L28.500 27.800L10.500 20.300z" style="opacity:.8"/><path class="fW tD t1" d="M29 35.500L38 31.800V36.800L29 40.600z"/><path class="tP" d="M24 2v9.500M19.500 7.500l4.500 4.500 4.500-4.500" style="stroke-width:2.800"/>',
+  recycle: '<path class="fL tP" d="M9 18h30l-3 24H12z"/><rect class="fP" x="5.5" y="10" width="37" height="8.5" rx="2.800"/><path class="tP" d="M17.5 33.5a7 7 0 0 1 10.5-5.5M30.5 33.5a7 7 0 0 1-10.5 5.5" style="stroke-width:2.200"/><path class="tP" d="M25.5 25.5l3 3-4 1.200M22.5 41.5l-3-3 4-1.200" style="stroke-width:2.200"/>',
+  hourglass: '<path class="fL tD" d="M13 6h22v6c0 5-6 8-6 12s6 7 6 12v6H13v-6c0-5 6-8 6-12s-6-7-6-12z"/><path class="fY" d="M17.5 10.5h13v2.5c0 3.5-5 5.5-6.5 9-1.5-3.5-6.5-5.5-6.5-9z"/><path class="fY" d="M17.5 38.5h13c-1-5-4.5-7-6.5-7s-5.5 2-6.5 7z"/><rect class="fP tD t1" x="9.5" y="3" width="29" height="5" rx="2.5"/><rect class="fP tD t1" x="9.5" y="40" width="29" height="5" rx="2.5"/>'
 };
 function ic(name, size, extra) {
   var p = IC_PATHS[name];
@@ -897,6 +915,7 @@ function ic(name, size, extra) {
   size = size || 24;
   return '<svg class="ic' + (extra ? ' ' + extra : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 48 48" aria-hidden="true">' + p + '</svg>';
 }
+function icw(name, size) { return '<span class="ic-w sm">' + ic(name, size) + '</span>'; }
 function icInit(root) {
   var list = (root || document).querySelectorAll('i[data-ic]');
   for (var i = 0; i < list.length; i++) {
@@ -2400,12 +2419,12 @@ function scCard(e, withAck){
   if(e.note) h+='<div style="font-size:12px;color:var(--sub);margin-top:2px">📝 '+sxEsc(e.note)+'</div>';
   if(scTimeLine(e)) h+='<div style="font-size:12px;color:var(--sub);margin-top:2px">⏰ '+scTimeLine(e)+'</div>';
   if(mine.length){
-    h+='<div class="sc-my"><b>你的任務</b>'+(e.type==='配送'?'':e.needsAck?' <span style="color:#e67e22;font-size:12px">⏳ 未確認</span>':(e.hasMine?' <span style="color:#27ae60;font-size:12px">✅ 已確認</span>':''))+'<br>'
+    h+='<div class="sc-my"><b>你的任務</b>'+(e.type==='配送'?'':e.needsAck?' <span style="color:#e67e22;font-size:12px">'+icw('hourglass',14)+' 未確認</span>':(e.hasMine?' <span style="color:#27ae60;font-size:12px">✅ 已確認</span>':''))+'<br>'
       +mine.map(x=>{
         if(x.trip){
           const dflt=x.store+' '+x.count+'間';
           return '🚚 <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）'+(x.task&&x.task!==dflt?(e.type==='回收'?'<br>♻️ 回收：':(e.type==='配送'?'<br>🧾 單上：':' '))+sxEsc(x.task):'')
-            +(x.reported?' <span style="color:#27ae60;font-size:12px">✅已回報</span>':(e.date<=today?' <span style="color:#e67e22;font-size:12px">⏳未回報</span>':''));
+            +(x.reported?' <span style="color:#27ae60;font-size:12px">✅已回報</span>':(e.date<=today?' <span style="color:#e67e22;font-size:12px">'+icw('hourglass',14)+'未回報</span>':''));
         }
         return (x.who==='全員'?'👥 全員：':'👤 ')+sxEsc(x.task);
       }).join('<br>')+'</div>';
@@ -2467,7 +2486,7 @@ function scDrawGrid(){
     const pend=list.some(e=>scEvPending(e,today));
     let tc=0,xc=0; (am[ds]||[]).forEach(o=>{ for(let k=1;k<=ROUTE_COUNT;k++){ if(o.r['r'+k]) tc++; } if(o.r.factory&&o.r.factory!=='無') tc++; xc+=parseInt(o.r.transfer)||0; });
     const cnt=(tc?'<div class="cal-cnt">🚛'+tc+'</div>':'')+(xc?'<div class="cal-cnt x">🔄'+xc+'</div>':'');
-    h+='<div class="cal-day'+(ds===today?' today':'')+(att?' has-record':'')+'"'+((att||list.length)?' onclick="scPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div>'+cnt+'<div class="sc-dots">'+dots+'</div>'+(pend?'<div class="cal-pend">⏳</div>':'')+'</div>';
+    h+='<div class="cal-day'+(ds===today?' today':'')+(att?' has-record':'')+'"'+((att||list.length)?' onclick="scPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div>'+cnt+'<div class="sc-dots">'+dots+'</div>'+(pend?'<div class="cal-pend">'+icw('hourglass',12)+'</div>':'')+'</div>';
   }
   grid.innerHTML=h;
 }
@@ -2525,7 +2544,7 @@ function renderTripTodo(){
   if(!list.length){ el.innerHTML=''; return; }
   const by={}; list.forEach(x=>{(by[x.date]=by[x.date]||[]).push(x);});
   el.innerHTML='<div class="card" style="border:1.5px solid #f0b27a"><div class="card-title">📆 待回報的任務</div>'
-    +Object.keys(by).sort().map(d=>'<div style="margin-bottom:10px"><div style="font-weight:800;font-size:14px">'+scDateLabel(d)+(d<today?' <span style="color:#e74c3c;font-size:12px">⚠️ 已逾期</span>':'')+'</div>'
+    +Object.keys(by).sort().map(d=>'<div style="margin-bottom:10px"><div style="font-weight:800;font-size:14px">'+scDateLabel(d)+(d<today?' <span style="color:#e74c3c;font-size:12px">'+icw('warn',14)+' 已逾期</span>':'')+'</div>'
       +'<div style="font-size:13px;line-height:1.7;margin:4px 0">'+by[d].map(x=>'🚚 '+sxEsc(x.store)+'（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）').join('<br>')+'</div>'
       +'<button class="btn btn-primary" style="margin:0" onclick="fillFromTrips(\''+d+'\')">📝 帶入這 '+by[d].length+' 趟到下方表單</button></div>').join('')+'</div>';
 }
@@ -2562,7 +2581,7 @@ function showSchedPopup(){
   let h=scPending.map(e=>scCard(e,false)).join('');
   if(scOverdue.length){
     const by={}; scOverdue.forEach(x=>{(by[x.date]=by[x.date]||[]).push(x);});
-    h+='<div class="sc-ev" style="border-color:#e74c3c"><div style="font-weight:800;color:#e74c3c;margin-bottom:4px">⚠️ 這些趟還沒回報</div><div style="font-size:13px;line-height:1.8">'
+    h+='<div class="sc-ev" style="border-color:#e74c3c"><div style="font-weight:800;color:#e74c3c;margin-bottom:4px">'+icw('warn',18)+' 這些趟還沒回報</div><div style="font-size:13px;line-height:1.8">'
       +Object.keys(by).sort().map(d=>scDateLabel(d)+'：'+by[d].map(x=>sxEsc(x.store)).join('、')).join('<br>')+'</div></div>';
   }
   document.getElementById('spop-list').innerHTML=h;
@@ -2600,7 +2619,7 @@ async function renderSchedMgr(){
     if(!r.success){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ '+sxEsc(r.error||'無法載入')+'</div>'; return; }
     scSetCtx(r); scmLeaves=r.leaves||[]; scmEvents=(r.events||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.date<b.x.date?-1:(a.x.date>b.x.date?1:a.i-b.i)).map(o=>o.x);
     const od=document.getElementById('scm-overdue');
-    od.innerHTML=(r.overdue||[]).length?'<div class="card" style="border:1.5px solid #e74c3c"><div class="card-title" style="color:#e74c3c">⚠️ 逾期未回報（近 30 天）</div><div style="font-size:13px;line-height:1.8">'
+    od.innerHTML=(r.overdue||[]).length?'<div class="card" style="border:1.5px solid #e74c3c"><div class="card-title" style="color:#e74c3c">'+icw('warn',20)+' 逾期未回報（近 30 天）</div><div style="font-size:13px;line-height:1.8">'
       +r.overdue.map(x=>scDateLabel(x.date)+' '+sxEsc(x.title)+'｜'+sxEsc(x.store)+'－<b>'+sxEsc(x.name)+'</b>').join('<br>')+'</div></div>':'';
     scmRenderCards(); scmRenderCal(); if(scmDayOpen()) scmFillDay();
   } catch(e){ box.innerHTML='<div style="text-align:center;color:var(--sub);padding:20px">❌ 連線失敗</div>'; }
@@ -2687,8 +2706,8 @@ function scmList(cat){ return scmEvents.filter(e=>!cat||scmEvType(e)===cat); }
 function scmEventHTML(e){
 
       const tasks=(e.tasks||[]).map(x=>(x.who==='全員'?'👥 全員':'👤 '+sxEsc(x.who))+'：'+(x.trip?'🚚 <b>'+sxEsc(x.store)+'</b>（'+sxEsc(x.area)+'・'+sxEsc(x.ton)+'・'+sxEsc(x.count)+'間）':'')+(x.trip&&x.task!==x.store+' '+x.count+'間'&&e.type==='回收'?' ♻️ 回收：':(x.trip&&e.type==='配送'?' 🧾 ':''))+sxEsc(x.trip&&x.task===x.store+' '+x.count+'間'?'':x.task)+(x.plate?' 🚗'+sxEsc(x.plate):'')).join('<br>');
-      const st=e.type==='配送'?'':(e.status||[]).map(x=>'<span style="display:inline-block;margin:2px 8px 2px 0;font-size:12px">'+sxEsc(x.name)+' '+(x.ack?'✅':'⏳')+'</span>').join('');
-      const tr=(e.trips||[]).map(t=>'<div style="font-size:12px;margin-top:2px">🚚 '+sxEsc(t.store)+'：'+t.status.map(x=>sxEsc(x.name)+(x.reported?'✅':'⏳')).join(' ')+'</div>').join('');
+      const st=e.type==='配送'?'':(e.status||[]).map(x=>'<span style="display:inline-block;margin:2px 8px 2px 0;font-size:12px">'+sxEsc(x.name)+' '+(x.ack?'✅':icw('hourglass',14))+'</span>').join('');
+      const tr=(e.trips||[]).map(t=>'<div style="font-size:12px;margin-top:2px">🚚 '+sxEsc(t.store)+'：'+t.status.map(x=>sxEsc(x.name)+(x.reported?'✅':icw('hourglass',14))).join(' ')+'</div>').join('');
       return '<div class="sc-ev"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:800">'+scTypeChip(e.type)+' '+sxEsc(e.title)+'</div><div style="font-size:12px;color:var(--sub);white-space:nowrap">'+scDateLabel(e.date)+'</div></div>'
         +(e.place?'<div style="font-size:12px;color:var(--sub);margin-top:4px">📍 '+sxEsc(e.place)+'</div>':'')+(e.note?'<div style="font-size:12px;color:var(--sub)">📝 '+sxEsc(e.note)+'</div>':'')+(scTimeLine(e)?'<div style="font-size:12px;color:var(--sub)">⏰ '+scTimeLine(e)+'</div>':'')
         +(tasks?'<div class="sc-my" style="font-size:13px">'+tasks+'</div>':'<div style="font-size:12px;color:var(--sub);margin-top:6px">（無分工，只通知）</div>')
@@ -2698,12 +2717,12 @@ function scmEventHTML(e){
     }
 function scmRenderCards(){
   const box=document.getElementById('scm-cards'); if(!box) return;
-  const cards=[{k:'',l:'全部',c:'#e8317a'},{k:'配送',l:'每日配送',c:SC_COL['配送']},{k:'進貨',l:'進貨',c:SC_COL['進貨']},{k:'回收',l:'回收',c:SC_COL['回收']},{k:'其他',l:'其他',c:SC_COL['其他']}];
+  const cards=[{k:'',l:'全部趟次',c:'#e8317a',ic:'trucks'},{k:'配送',l:'每日配送',c:SC_COL['配送'],ic:'daily'},{k:'進貨',l:'進貨',c:SC_COL['進貨'],ic:'box'},{k:'回收',l:'回收',c:SC_COL['回收'],ic:'recycle'},{k:'其他',l:'其他',c:SC_COL['其他']}];
   let h='';
   cards.forEach(c=>{
     const evs=scmList(c.k); if(c.k==='其他'&&!evs.length) return;
     const pend=evs.filter(scmPending).length, on=scmCat===c.k;
-    h+='<div class="scf" style="border-color:'+(on?c.c:'var(--border)')+';'+(on?'background:'+c.c+'14':'')+'" onclick="scmSetFilter(\''+c.k+'\')"><b><span class="scf-dot" style="background:'+c.c+'"></span>'+c.l+'</b><div class="s">'+evs.length+' 筆'+(pend?' ⏳'+pend:'')+'</div></div>';
+    h+='<div class="scf" style="border-color:'+(on?c.c:'var(--border)')+';'+(on?'background:'+c.c+'14':'')+'" onclick="scmSetFilter(\''+c.k+'\')"><b>'+(c.ic?ic(c.ic,22):'<span class="scf-dot" style="background:'+c.c+'"></span>')+c.l+'</b><div class="s">'+evs.length+' 筆'+(pend?' '+icw('hourglass',14)+pend:'')+'</div></div>';
   });
   box.innerHTML='<div class="scf-cards">'+h+'</div>';
 }
@@ -2719,7 +2738,7 @@ function scmRenderCal(){
     const ds=pre+'-'+String(d).padStart(2,'0'), L=by[ds]||[], LVn=scmLeaves.filter(l=>l.date===ds).length;
     const types=SC_TYPE_ORDER.filter(t=>L.some(e=>scmEvType(e)===t));
     const dots=types.map(t=>'<i style="background:'+(SC_COL[t]||'#888')+'"></i>').join('');
-    g+='<div class="cal-day'+(ds===today?' today':'')+((L.length||LVn)?' has-record':'')+'"'+((L.length||LVn)?' onclick="scmPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(LVn?'<div style="font-size:9px;color:#ca6a12;font-weight:800;line-height:1.1">🏖️'+LVn+'</div>':'')+(L.some(scmPending)?'<div class="cal-pend">⏳</div>':'')+'</div>';
+    g+='<div class="cal-day'+(ds===today?' today':'')+((L.length||LVn)?' has-record':'')+'"'+((L.length||LVn)?' onclick="scmPick(\''+ds+'\')"':'')+'><div class="cal-day-num">'+d+'</div><div class="sc-dots">'+dots+'</div>'+(LVn?'<div style="font-size:9px;color:#ca6a12;font-weight:800;line-height:1.1">🏖️'+LVn+'</div>':'')+(L.some(scmPending)?'<div class="cal-pend">'+icw('hourglass',12)+'</div>':'')+'</div>';
   }
   const legend=['配送','進貨','回收'].concat(scmList('其他').length?['其他']:[]).map(t=>'<span style="margin-right:10px"><span class="scf-dot" style="background:'+SC_COL[t]+'"></span>'+t+'</span>').join('');
   box.innerHTML='<div class="card"><div style="font-size:12px;margin-bottom:8px">'+(scmCat?'<b>只看：'+scmCat+'</b>　':'')+legend+'</div><div class="cal-grid">'+g+'</div>'+(evs.length?'':'<div class="empty" style="padding:14px">這個月還沒有行程，按右下角「＋ 派任務」</div>')+'</div>';
