@@ -233,6 +233,15 @@
   <!-- 資料清理 -->
   <div class="page" id="page-cleanup">
     <div class="card">
+      <div class="card-title">🛡️ 自動備份與封存</div>
+      <div id="auto-status" style="font-size:13px;line-height:1.9;color:var(--sub)">載入中...</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-outline" style="margin:0" id="auto-bk-btn" onclick="autoBackupNow()">立即備份</button>
+        <button class="btn btn-outline" style="margin:0" id="auto-ar-btn" onclick="autoArchiveNow()">立即封存</button>
+      </div>
+      <div style="font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6">每天 02:00 自動備份整份試算表到雲端硬碟「寶雅備份」，保留 30 天；03:00 把超過 13 個月的出勤紀錄搬到「出勤封存」分頁（只搬不刪，查舊月份會自動一起讀）。</div>
+    </div>
+    <div class="card">
       <div class="card-title">🗑️ 資料清理</div>
       <div class="fg"><label>起始月</label><input type="month" id="cl-start" onchange="clInvalidate()"></div>
       <div class="fg"><label>結束月（含）</label><input type="month" id="cl-end" onchange="clInvalidate()"></div>
@@ -1609,6 +1618,26 @@ var CL_NAMES = {attendance:'出勤紀錄', deductions:'扣款紀錄', expenses:'
 var clPrev = null;
 function initCleanup() {
   clInvalidate();
+  autoLoad();
+}
+async function autoLoad() {
+  var el = document.getElementById('auto-status');
+  if (!el) return;
+  try {
+    var r = await apiCall({action:'autoStatus', password:adminPw});
+    if (!r.success) { el.textContent = '❌ ' + (r.error || '無法載入'); return; }
+    el.innerHTML = '最後備份：<b>' + (r.lastBackup || '還沒有（請先在 Apps Script 執行一次 setupAutoJobs）') + '</b><br>最後封存：<b>' + (r.lastArchive || '還沒有') + '</b><br>已封存：<b>' + r.archived + '</b> 筆（' + r.keepFrom + ' 以前的月份）';
+  } catch (e) { el.textContent = '❌ 連線失敗'; }
+}
+async function autoBackupNow() {
+  var b = document.getElementById('auto-bk-btn'); b.disabled = true; b.textContent = '備份中...';
+  try { var r = await apiCall({action:'backupNow', password:adminPw}); toast(r.success ? (r.made ? '✅ 已備份：' + r.name : '✅ 今天已經備份過了') : '❌ ' + (r.error || '失敗')); } catch (e) { toast('❌ 連線失敗'); }
+  b.disabled = false; b.textContent = '立即備份'; autoLoad();
+}
+async function autoArchiveNow() {
+  var b = document.getElementById('auto-ar-btn'); b.disabled = true; b.textContent = '封存中...';
+  try { var r = await apiCall({action:'archiveRun', password:adminPw}); toast(r.success ? '✅ 已封存 ' + r.moved + ' 筆' + (r.left ? '（還有 ' + r.left + ' 筆，再按一次）' : '') : '❌ ' + (r.error || '失敗')); } catch (e) { toast('❌ 連線失敗'); }
+  b.disabled = false; b.textContent = '立即封存'; autoLoad();
 }
 function clMonthStr(offset) {
   var d = new Date();
