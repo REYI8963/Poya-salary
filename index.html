@@ -1540,7 +1540,7 @@ async function renderDock(){
   } else {
     list.innerHTML='<div class="dk-track">'+rows.map(x=>{
       const mine=x.person===currentUser;
-      return '<div class="dk-stop"><div class="dk-no">'+x.pos+'</div><div class="dk-card'+(mine?' me':'')+'"><span class="dk-route">'+sxEsc(x.name)+(x.note?'<small>（'+sxEsc(x.note)+'）</small>':'')+'</span><span class="dk-who">'+(mine?'<i>你</i>':'')+sxEsc(x.person||'—')+'</span></div></div>';
+      return '<div class="dk-stop"><div class="dk-no">'+x.pos+'</div><div class="dk-card'+(mine?' me':'')+'"><span class="dk-route">'+sxEsc(x.name)+(x.note?'<small>（'+sxEsc(x.note)+'）</small>':'')+'</span><span class="dk-who">'+sxEsc(x.person||'—')+'</span></div></div>';
     }).join('')+'</div>';
   }
   // 幹部編輯區
