@@ -2394,7 +2394,7 @@ async function dspSave(){
   }
   const groups={};
   jobs.forEach(j=>{ const k=j.date+'|'+j.c.driver; (groups[k]=groups[k]||{date:j.date,who:j.c.driver,tasks:[],cards:[]}); groups[k].cards.push(j.c);
-    groups[k].tasks.push({who:j.c.driver,trip:true,store:j.route,area:j.area,ton:j.c.ton,count:j.cnt,plate:((dspPh[j.c.pid]||{}).plate||'').trim(),task:j.c.stores.map(x=>x.name.trim()).join('、').slice(0,100)}); });
+    groups[k].tasks.push({who:j.c.driver,trip:true,store:j.route,area:j.area,ton:j.c.ton,count:j.cnt,plate:((dspPh[j.c.pid]||{}).plate||'').trim(),task:j.c.stores.map(x=>x.name.trim()).join('、').slice(0,400)}); });
   const keys=Object.keys(groups);
   const warns=[]; keys.forEach(k=>{ const w=scDupWarn(groups[k].date,groups[k].tasks,''); if(w) warns.push(w); });
   if(warns.length&&!confirm(warns.join('\n')+'\n\n還是要送出嗎？')) return;
