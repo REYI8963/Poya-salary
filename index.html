@@ -1059,7 +1059,10 @@ function setCompanySelects(){
 const DRIVER_AUTH_ACTIONS = ['submit','getMyRecords','update','delete','getMyDeductions'];
 const READ_DEDUPE = ['getAccounts','getMyRecords','getPublicSettings','schedMy','schedGet','invGet','getMyDeductions'];
 const apiInflight = {};
-async function apiCall(data) {
+let USER_ACTIVE = 0;
+async function apiCall(data, opts) {
+  const isWarm = !!(opts && opts.warm);
+  if (!isWarm) USER_ACTIVE++;
   try {
     if (DRIVER_AUTH_ACTIONS.indexOf(data.action) !== -1 && data.pw === undefined) {
       data = Object.assign({}, data, { pw: sessionStorage.getItem('poya_pw') || '' });
@@ -1079,6 +1082,8 @@ async function apiCall(data) {
     return JSON.parse(await run);
   } catch(err) {
     return { error: err.toString() };
+  } finally {
+    if (!isWarm) { USER_ACTIVE--; if (USER_ACTIVE <= 0) { USER_ACTIVE = 0; try { warmPump(); } catch(e2) {} } }
   }
 }
 /* ===== 讀取快取（先秒顯示上次資料，背景更新；自己一有寫入就全部作廢，不會看到舊的）===== */
@@ -1099,7 +1104,7 @@ async function saveMyPlate(){
 }
 function scPlate(n){ return ((scCtx&&scCtx.plates)||{})[n]||''; }
 function swrKey(q){ const o=Object.assign({},q); delete o.pw; delete o.authPw; return JSON.stringify(o); }
-async function apiSwr(q, again){
+async function apiSwr(q, again, warm){
   const k=swrKey(q), c=SWR[k], g=SWR_GEN;
   if(c){
     if(Date.now()-c.t>3000){
@@ -1107,24 +1112,39 @@ async function apiSwr(q, again){
     }
     return JSON.parse(JSON.stringify(c.r));
   }
-  const r=await apiCall(q);
+  const r=await apiCall(q, warm?{warm:true}:undefined);
   if(r&&r.success&&g===SWR_GEN) SWR[k]={r:JSON.parse(JSON.stringify(r)),t:Date.now()};
   return r;
+}
+// 預載：照使用習慣排隊，一次最多跑 2 個；使用者自己點的請求一律先跑（有人在等資料時預載先暫停）
+let WARM_Q=[], WARM_ACTIVE=0;
+const WARM_MAX=2;
+function warmPump(){
+  if(!currentUser){ WARM_Q=[]; return; }
+  while(WARM_Q.length && WARM_ACTIVE<WARM_MAX && USER_ACTIVE===0){
+    const q=WARM_Q.shift();
+    if(SWR[swrKey(q)]) continue;
+    WARM_ACTIVE++;
+    apiSwr(q,null,true).then(()=>{},()=>{}).then(()=>{ WARM_ACTIVE--; warmPump(); });
+  }
 }
 function swrWarm(){
   if(!currentUser) return;
   const n=new Date(), y=n.getFullYear(), m=n.getMonth()+1;
   const jobs=[];
   if(isSenior()){
-    jobs.push(Object.assign({action:'seniorGetTripSummary', year:y, month:m, company:''}, sAuth()));
+    // 幹部每天：行程管理／上傳配送單 → 全員趟次 → 全員月曆 → 其他
     jobs.push(Object.assign({action:'schedGet'}, hdAuth(), {year:y, month:m}));
+    jobs.push(Object.assign({action:'seniorGetTripSummary', year:y, month:m, company:''}, sAuth()));
+    jobs.push(Object.assign({action:'seniorGetAllRecords', year:y, month:m}, sAuth()));
     jobs.push(Object.assign({action:'seniorGetExpenses'}, hdAuth(), {year:y, month:m}));
     jobs.push(Object.assign({action:'invGet'}, hdAuth(), {year:y, month:m}));
   }
   jobs.push(Object.assign({action:'schedMy'}, hdAuth(), {year:y, month:m}));
   jobs.push({action:'getMyDeductions', name:currentUser, year:y, month:m});
   jobs.push({action:'getPublicSettings'});
-  jobs.forEach((q,i)=>setTimeout(()=>{ apiSwr(q,null); },i*250));
+  WARM_Q=jobs;
+  warmPump();
 }
 const AREAS = ['雲林','嘉義','台南','高雄'];
 const ROUTE_COLORS = ['#e8317a','#f47920','#3aaa35','#9b59b6','#1a73e8','#e67e22'];
@@ -1459,7 +1479,7 @@ function doLogin(){
     if(btn){btn.textContent='🔑 登入';btn.disabled=false;}
   });
 }
-function doLogout(){ dockState=null; dockDraft=[]; dockDirty=false; try{ const di=document.getElementById('dock-date'); if(di) di.value=''; }catch(e){} currentUser=null; sessionStorage.removeItem('poya_user'); try{localStorage.removeItem('poya_keep');}catch(e){} try{localStorage.removeItem('poya_settings_cache');}catch(e){} sessionStorage.removeItem('poya_company'); ['hd-company','sx-company','senior-add-company'].forEach(function(id){const el=document.getElementById(id); if(el) delete el.dataset.init;}); document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
+function doLogout(){ WARM_Q=[]; dockState=null; dockDraft=[]; dockDirty=false; try{ const di=document.getElementById('dock-date'); if(di) di.value=''; }catch(e){} currentUser=null; sessionStorage.removeItem('poya_user'); try{localStorage.removeItem('poya_keep');}catch(e){} try{localStorage.removeItem('poya_settings_cache');}catch(e){} sessionStorage.removeItem('poya_company'); ['hd-company','sx-company','senior-add-company'].forEach(function(id){const el=document.getElementById(id); if(el) delete el.dataset.init;}); document.getElementById('login-name').value=''; document.getElementById('login-pw').value=''; showLogin(); }
 
 let curGroup='report', lastTabOf={};
 function applyGroupUI(g){
